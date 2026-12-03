@@ -8,17 +8,18 @@
   <script src="https://cdnjs.cloudflare.com/ajax/libs/chess.js/0.10.3/chess.min.js"></script>
   <style>
     :root {
-      --bg: #ffffff;
-      --surface: #f4f5f7;
-      --surface-2: #e9ecf0;
-      --text: #181a1f;
-      --muted: #6b7280;
-      --border: #dfe3e8;
-      --sq-light: #e8ecf1;
+      --bg: #f5f6fa;
+      --card: #ffffff;
+      --text: #18191f;
+      --muted: #6e7382;
+      --border: #e6e8f0;
+      --purple: #6328e7;
+      --purple-2: #7c3aed;
+      --blue: #2563eb;
+      --green: #16a34a;
+      --red: #ef4444;
+      --sq-light: #e7ecf2;
       --sq-dark: #4c6f9c;
-      --sq-hi: rgba(250, 204, 21, 0.45);
-      --sq-target: rgba(34, 197, 94, 0.55);
-      --primary: #1d4ed8;
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
@@ -28,123 +29,311 @@
       background: var(--bg);
       color: var(--text);
       min-height: 100vh;
-      display: flex;
-      flex-direction: column;
-      padding-bottom: 66px;
+      padding-bottom: 72px;
     }
 
-    /* Yuqori sarlavha */
-    .header {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding: 10px 16px;
-      background: var(--bg);
-      border-bottom: 1px solid #eef0f3;
-    }
-    .icon-btn {
-      background: none;
-      border: none;
-      color: var(--text);
-      font-size: 20px;
-      cursor: pointer;
-      padding: 4px 8px;
-      border-radius: 8px;
-    }
-    .icon-btn:active { background: var(--surface); }
-    .brand-center {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      line-height: 1.05;
-    }
-    .brand-title {
-      font-size: 20px;
-      font-weight: 900;
-      letter-spacing: -0.5px;
-      color: #111827;
-    }
-    .brand-sub {
-      font-size: 11px;
-      font-weight: 700;
-      color: #374151;
-    }
-
-    .container {
-      width: 100%;
-      max-width: 520px;
+    .app-shell {
+      max-width: 480px;
       margin: 0 auto;
-      padding: 12px 14px;
-      flex: 1;
+      min-height: 100vh;
+      background: var(--bg);
     }
 
-    /* O'yinchi kartochkalari (rasmdagidek) */
-    .player-card {
+    .hidden { display: none !important; }
+
+    /* PROFIL BANNER */
+    .profile-hero {
+      background: linear-gradient(135deg, #243b8a 0%, #5825d9 55%, #7c3aed 100%);
+      color: #fff;
+      padding: 18px 16px 22px;
+      border-bottom-left-radius: 22px;
+      border-bottom-right-radius: 22px;
+      text-align: center;
+      position: relative;
+    }
+    .hero-top-actions {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+    }
+    .hero-pill-btn {
+      background: rgba(255,255,255,0.18);
+      color: #fff;
+      border: 1px solid rgba(255,255,255,0.25);
+      border-radius: 10px;
+      padding: 6px 10px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .avatar-circle {
+      width: 92px;
+      height: 92px;
+      border-radius: 50%;
+      background: #4b7bec;
+      border: 3px solid rgba(255,255,255,0.45);
+      margin: 0 auto 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 42px;
+      box-shadow: 0 8px 20px rgba(0,0,0,0.18);
+    }
+    .likes-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      background: rgba(255,255,255,0.2);
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      margin-bottom: 8px;
+    }
+    .hero-name { font-size: 20px; font-weight: 800; }
+    .hero-sub { font-size: 13px; opacity: 0.92; margin-top: 4px; }
+    .online-dot {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 12px;
+      margin-top: 6px;
+      opacity: 0.95;
+    }
+    .online-dot::before {
+      content: "";
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #4ade80;
+    }
+
+    /* MODE SWITCHER (rasmdagi Shashka / Shaxmat o'rniga: Jonli Arena / 7 Daraja Bot) */
+    .mode-switch-wrap {
+      padding: 12px 14px 4px;
+    }
+    .mode-switch {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 5px;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+    }
+    .mode-tab {
+      border: none;
+      border-radius: 10px;
+      padding: 10px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      background: transparent;
+      color: var(--text);
+    }
+    .mode-tab.active {
+      background: var(--purple);
+      color: #fff;
+    }
+
+    .section { padding: 10px 14px; }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 14px;
+      margin-bottom: 10px;
+      box-shadow: 0 2px 8px rgba(17, 24, 39, 0.03);
+    }
+
+    .region-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+      font-size: 13px;
+    }
+    .region-select {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: #f9fafc;
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--text);
+      margin-bottom: 8px;
+    }
+
+    /* 3x2 STATISTIKA KARTOCHKALARI */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+    }
+    .stat-tile {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 14px 8px;
+      text-align: center;
+    }
+    .stat-icon {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      margin: 0 auto 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 16px;
+      font-weight: 800;
+      color: #fff;
+    }
+    .stat-val { font-size: 17px; font-weight: 800; color: var(--text); }
+    .stat-lbl { font-size: 11px; color: var(--muted); margin-top: 2px; }
+
+    /* O'YIN LOBBISI BANNERLARI */
+    .promo-top {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+    .promo-friend {
+      background: linear-gradient(135deg, #f97316, #ec4899);
+      color: #fff;
+      border-radius: 16px;
+      padding: 12px;
+      cursor: pointer;
+    }
+    .promo-potw {
+      background: linear-gradient(135deg, #b91c1c, #ef4444);
+      color: #fff;
+      border-radius: 16px;
+      padding: 12px;
+      cursor: pointer;
+    }
+    .promo-title { font-size: 13px; font-weight: 800; margin-bottom: 4px; }
+    .promo-desc { font-size: 11px; opacity: 0.94; line-height: 1.3; }
+
+    .random-banner {
+      background: linear-gradient(135deg, #15803d 0%, #4f46e5 55%, #7c3aed 100%);
+      color: #fff;
+      border-radius: 18px;
+      padding: 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+      cursor: pointer;
+    }
+
+    /* ONLAYN O'YINCHILAR RO'YXATI */
+    .filter-tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    .filter-btn {
+      padding: 9px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--card);
+      font-weight: 700;
+      font-size: 13px;
+      cursor: pointer;
+      color: var(--text);
+    }
+    .filter-btn.active {
+      background: var(--purple);
+      color: #fff;
+      border-color: var(--purple);
+    }
+
+    .player-row {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 10px 12px;
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 10px;
-      padding: 8px 4px;
+      gap: 8px;
+      margin-bottom: 8px;
     }
-    .player-left {
+    .player-row.me {
+      background: #eef2ff;
+      border-color: #c7d2fe;
+    }
+    .p-left {
       display: flex;
       align-items: center;
-      gap: 12px;
+      gap: 10px;
       min-width: 0;
     }
-    .avatar-box {
-      width: 52px;
-      height: 52px;
-      border-radius: 10px;
-      background: var(--surface);
+    .mini-ava {
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      background: #1d4ed8;
+      color: #fff;
       display: flex;
       align-items: center;
       justify-content: center;
-      flex-shrink: 0;
-      border: 1px solid var(--border);
-    }
-    .player-title-row {
-      font-size: 15px;
-      font-weight: 700;
-      color: #111827;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-    .player-sub {
-      font-size: 12px;
-      color: var(--muted);
-      margin-top: 2px;
-    }
-    .clock-box {
-      min-width: 78px;
-      height: 44px;
-      border-radius: 10px;
-      background: var(--surface);
-      color: #9ca3af;
-      font-size: 18px;
       font-weight: 800;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      padding: 0 10px;
-      letter-spacing: 0.5px;
+      font-size: 15px;
+      flex-shrink: 0;
     }
-    .clock-box.active-clock {
-      background: #e5e7eb;
-      color: #111827;
+    .p-name { font-size: 14px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .p-meta { font-size: 11px; color: var(--muted); margin-top: 2px; }
+
+    .btn-invite {
+      background: var(--purple);
+      color: #fff;
+      border: none;
+      border-radius: 10px;
+      padding: 7px 12px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .btn-accept {
+      background: var(--green);
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      padding: 6px 10px;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .btn-decline {
+      background: var(--red);
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      padding: 6px 10px;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
     }
 
-    /* Shaxmat taxtasi + koordinatalar */
-    .board-frame {
-      position: relative;
+    /* DOSKA VA O'YIN EKRANI */
+    .board-grid {
       width: 100%;
       aspect-ratio: 1 / 1;
       display: grid;
       grid-template-columns: repeat(8, 1fr);
       grid-template-rows: repeat(8, 1fr);
-      margin: 4px 0;
-      user-select: none;
+      border-radius: 8px;
+      overflow: hidden;
+      border: 2px solid #cbd5e1;
+      margin: 8px 0;
     }
     .sq {
       position: relative;
@@ -152,23 +341,20 @@
       align-items: center;
       justify-content: center;
       cursor: pointer;
+      user-select: none;
     }
     .sq.light { background: var(--sq-light); }
     .sq.dark { background: var(--sq-dark); }
-
+    .sq.selected { box-shadow: inset 0 0 0 3px #16a34a; }
     .sq.last-move::after {
       content: "";
       position: absolute;
       inset: 0;
-      background: var(--sq-hi);
+      background: rgba(250, 204, 21, 0.42);
       pointer-events: none;
     }
-    .sq.selected {
-      box-shadow: inset 0 0 0 3px #16a34a;
-    }
-    .sq.legal-move::before {
+    .sq.legal::before {
       content: "";
-      position: absolute;
       width: 28%;
       height: 28%;
       border-radius: 50%;
@@ -176,272 +362,235 @@
       z-index: 3;
       pointer-events: none;
     }
+    .piece-svg { width: 82%; height: 82%; z-index: 2; pointer-events: none; }
 
-    .piece-svg {
-      width: 82%;
-      height: 82%;
-      z-index: 2;
-      pointer-events: none;
-      filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.18));
-    }
-
-    /* Yon va pastki koordinatalar (1-8 o'ngda, a-h pastda) */
-    .coord-rank {
-      position: absolute;
-      top: 2px;
-      right: 4px;
-      font-size: 10px;
-      font-weight: 800;
-      z-index: 4;
-      pointer-events: none;
-    }
-    .coord-file {
-      position: absolute;
-      bottom: 2px;
-      left: 4px;
-      font-size: 10px;
-      font-weight: 800;
-      z-index: 4;
-      pointer-events: none;
-    }
-    .sq.light .coord-rank, .sq.light .coord-file { color: #3b5980; }
-    .sq.dark .coord-rank, .sq.dark .coord-file { color: #dce3ec; }
-
-    /* Status va boshqaruv */
-    .status-banner {
-      margin-top: 8px;
-      padding: 8px 12px;
-      border-radius: 10px;
-      background: var(--surface);
-      font-size: 13px;
-      font-weight: 600;
-      color: #1f2937;
-      text-align: center;
-    }
-
-    .card {
-      background: var(--bg);
-      border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 14px;
-      margin-bottom: 12px;
-      box-shadow: 0 1px 3px rgba(0,0,0,0.04);
-    }
-    .card-title { font-size: 15px; font-weight: 800; margin-bottom: 10px; }
-
-    .tc-grid {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 8px;
-      margin-bottom: 12px;
-    }
-    .tc-btn {
-      padding: 10px;
-      border-radius: 10px;
-      border: 1px solid var(--border);
-      background: var(--surface);
-      color: var(--text);
-      font-weight: 700;
-      font-size: 13px;
-      cursor: pointer;
-    }
-    .tc-btn.active {
-      background: #111827;
-      color: #ffffff;
-      border-color: #111827;
-    }
-
-    .btn {
-      width: 100%;
-      padding: 12px 14px;
-      border-radius: 11px;
-      border: none;
-      font-size: 14px;
-      font-weight: 700;
-      cursor: pointer;
-    }
-    .btn-primary { background: #111827; color: #ffffff; }
-    .btn-secondary { background: var(--surface); color: #111827; border: 1px solid var(--border); }
-    .btn-danger { background: #fee2e2; color: #991b1b; }
-
-    .bot-row {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      padding: 10px 12px;
-      border-radius: 11px;
-      border: 1px solid var(--border);
-      background: var(--surface);
-      margin-bottom: 8px;
-      cursor: pointer;
-    }
-    .bot-row.selected {
-      border-color: #111827;
-      background: #e5e7eb;
-    }
-
-    /* Pastki panel (Ko'proq / Suhbat / Orqaga / Oldinga) */
-    .bottom-bar {
+    /* PASTKI 5 TUGMALI MENYU (Profil, O'yin, Turnir, Reyting, Menyu) */
+    .bottom-nav {
       position: fixed;
       bottom: 0;
       left: 0;
       right: 0;
-      background: var(--bg);
-      border-top: 1px solid #eef0f3;
+      background: var(--card);
+      border-top: 1px solid var(--border);
       display: grid;
-      grid-template-columns: repeat(4, 1fr);
-      padding: 6px 4px;
-      z-index: 30;
+      grid-template-columns: repeat(5, 1fr);
+      padding: 6px 2px;
+      z-index: 40;
     }
-    .b-btn {
+    .nav-item {
       background: none;
       border: none;
+      color: var(--muted);
+      font-size: 11px;
+      font-weight: 600;
       display: flex;
       flex-direction: column;
       align-items: center;
-      justify-content: center;
       gap: 3px;
-      font-size: 11px;
-      font-weight: 600;
-      color: #374151;
       cursor: pointer;
-      padding: 4px 2px;
+      padding: 3px 0;
     }
-    .b-btn:disabled {
-      color: #c5cad3;
-      cursor: default;
-    }
-    .b-btn.active {
-      color: #111827;
-      font-weight: 800;
-    }
-
-    .hidden { display: none !important; }
+    .nav-item.active { color: var(--purple); font-weight: 800; }
   </style>
 </head>
 <body>
+  <div class="app-shell">
 
-  <div class="header">
-    <button class="icon-btn" id="btnTopBack" title="Menyu">←</button>
-    <div class="brand-center">
-      <div class="brand-title">UZ</div>
-      <div class="brand-sub">Chess</div>
-    </div>
-    <button class="icon-btn" id="btnTopStats" title="Reyting">📶</button>
-  </div>
+    <!-- 1. PROFIL TABI -->
+    <div id="tabProfile">
+      <div class="profile-hero">
+        <div class="hero-top-actions">
+          <button class="hero-pill-btn" id="btnShareInvite">🔗 Do'stga havola</button>
+          <button class="hero-pill-btn" id="btnOpenBoardFromProfile">♟ Doska</button>
+        </div>
+        <div class="avatar-circle">👤</div>
+        <div class="likes-chip">♡ <span id="heroLikes">0</span></div>
+        <div class="hero-name" id="heroName">Shohruh</div>
+        <div class="hero-sub">★ Reyting : <span id="heroElo">1500</span> · <span id="heroTitle">Yangi</span></div>
+        <div class="online-dot">Onlayn</div>
+      </div>
 
-  <!-- 1. O'YIN EKRANI -->
-  <div class="container" id="viewGame">
-    <div class="player-card">
-      <div class="player-left">
-        <div class="avatar-box" id="oppAvatar"></div>
-        <div>
-          <div class="player-title-row" id="oppLabel">Abu2016 (1770)</div>
-          <div class="player-sub" id="oppSub">GM · Bot</div>
+      <div class="mode-switch-wrap">
+        <div class="mode-switch">
+          <button class="mode-tab active" id="switchLiveMode">⚔️ Jonli Arena</button>
+          <button class="mode-tab" id="switchBotMode">🤖 7 Daraja Bot</button>
         </div>
       </div>
-      <div class="clock-box" id="oppClock">10:00</div>
-    </div>
 
-    <div class="board-frame" id="board"></div>
+      <div class="section">
+        <div class="card">
+          <div class="region-head">
+            <span>📍 Viloyat: <b id="regionLabel">Tanlanmagan</b></span>
+            <span style="color:var(--purple); font-weight:700;">O'zgartirish</span>
+          </div>
+          <select class="region-select" id="regionSelect">
+            <option value="">Viloyatni tanlang</option>
+            <option value="Toshkent shahri">Toshkent shahri</option>
+            <option value="Toshkent viloyati">Toshkent viloyati</option>
+            <option value="Samarqand">Samarqand</option>
+            <option value="Buxoro">Buxoro</option>
+            <option value="Farg'ona">Farg'ona</option>
+            <option value="Andijon">Andijon</option>
+            <option value="Namangan">Namangan</option>
+            <option value="Xorazm">Xorazm</option>
+            <option value="Qashqadaryo">Qashqadaryo</option>
+            <option value="Surxondaryo">Surxondaryo</option>
+            <option value="Navoiy">Navoiy</option>
+            <option value="Jizzax">Jizzax</option>
+            <option value="Sirdaryo">Sirdaryo</option>
+            <option value="Qoraqalpog'iston">Qoraqalpog'iston</option>
+          </select>
+          <div style="font-size:11px; color:var(--muted);">
+            Viloyat reytingida qatnashasiz. Tanlovni 30 kunda bir marta o'zgartirish mumkin.
+          </div>
+        </div>
 
-    <div class="player-card">
-      <div class="player-left">
-        <div class="avatar-box" id="myAvatar"></div>
-        <div>
-          <div class="player-title-row" id="myLabel">Bekobod (1500)</div>
-          <div class="player-sub" id="mySub">Yangi</div>
+        <div class="stats-grid">
+          <div class="stat-tile">
+            <div class="stat-icon" style="background:#3b82f6;">★</div>
+            <div class="stat-val" id="stElo">1500</div>
+            <div class="stat-lbl">Reyting</div>
+          </div>
+          <div class="stat-tile">
+            <div class="stat-icon" style="background:#ec4899;">💎</div>
+            <div class="stat-val" id="stGems">50</div>
+            <div class="stat-lbl">Olmos</div>
+          </div>
+          <div class="stat-tile">
+            <div class="stat-icon" style="background:#10b981;">🏆</div>
+            <div class="stat-val" id="stWins">0</div>
+            <div class="stat-lbl">G'alabalar</div>
+          </div>
+          <div class="stat-tile">
+            <div class="stat-icon" style="background:#f97316;">✕</div>
+            <div class="stat-val" id="stLosses">0</div>
+            <div class="stat-lbl">Mag'lubiyatlar</div>
+          </div>
+          <div class="stat-tile">
+            <div class="stat-icon" style="background:#8b5cf6;">🤝</div>
+            <div class="stat-val" id="stDraws">0</div>
+            <div class="stat-lbl">Duranglar</div>
+          </div>
+          <div class="stat-tile">
+            <div class="stat-icon" style="background:#ef4444;">#</div>
+            <div class="stat-val" id="stTotal">0</div>
+            <div class="stat-lbl">Jami o'yinlar</div>
+          </div>
         </div>
       </div>
-      <div class="clock-box" id="myClock">10:00</div>
     </div>
 
-    <div class="status-banner" id="gameStatus">O'yin boshlash uchun Lobby yoki Botlarni tanlang</div>
+    <!-- 2. O'YIN LOBBISI TABI -->
+    <div id="tabGame" class="hidden">
+      <div class="section">
+        <div class="promo-top">
+          <div class="promo-friend" id="bannerFriend">
+            <div class="promo-title">Do'st bilan o'ynash</div>
+            <div class="promo-desc">Havola yuboring — do'stingiz bossa, o'yin boshlanadi</div>
+          </div>
+          <div class="promo-potw" id="bannerPotw">
+            <div class="promo-title">Haftaning eng chiroyli o'yini</div>
+            <div class="promo-desc">👑 Top partiyalar va unvonlar</div>
+          </div>
+        </div>
 
-    <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:8px;">
-      <button class="btn btn-secondary" id="btnQuickLobby">Lobby / Rejimlar</button>
-      <button class="btn btn-danger" id="btnResign">Taslim bo'lish</button>
-    </div>
-  </div>
+        <div class="random-banner" id="bannerRandom">
+          <div>
+            <div style="font-size:17px; font-weight:800;">Tasodifiy o'yin</div>
+            <div style="font-size:12px; opacity:0.92; margin-top:3px;">Tasodifiy o'yinchi yoki bot bilan o'ynash</div>
+          </div>
+          <div style="font-size:24px;">⚙️</div>
+        </div>
 
-  <!-- 2. LOBBY VA REJIMLAR -->
-  <div class="container hidden" id="viewLobby">
-    <div class="card">
-      <div class="card-title">Vaqt formati</div>
-      <div class="tc-grid" id="tcGrid">
-        <button class="tc-btn" data-tc="1+0">1+0</button>
-        <button class="tc-btn" data-tc="3+0">3+0</button>
-        <button class="tc-btn" data-tc="3+2">3+2</button>
-        <button class="tc-btn" data-tc="5+0">5+0</button>
-        <button class="tc-btn active" data-tc="10+0">10+0</button>
-        <button class="tc-btn" data-tc="15+10">15+10</button>
-      </div>
-      <button class="btn btn-primary" id="btnFindLive">Jonli raqib bilan o'ynash</button>
-      <div class="status-banner hidden" id="liveSearchBox">Jonli raqib qidirilmoqda...</div>
-      <button class="btn btn-danger hidden" id="btnCancelLive" style="margin-top:8px;">Qidiruvni to'xtatish</button>
-    </div>
+        <div class="filter-tabs">
+          <button class="filter-btn active" id="btnAllOnline">🟢 Barcha onlinelar <span id="onlineCount">2</span></button>
+          <button class="filter-btn" id="btnFriendsOnly">👥 Do'stlar <span id="friendsCount">0</span></button>
+        </div>
 
-    <div class="card">
-      <div class="card-title">7 darajali Botlar</div>
-      <div id="botsContainer"></div>
-      <button class="btn btn-primary" id="btnPlaySelectedBot" style="margin-top:6px;">Botga qarshi boshlash</button>
-    </div>
+        <div id="invitesBox"></div>
+        <div id="onlinePlayersList"></div>
 
-    <div class="card">
-      <div class="card-title">FIDE Reyting Jadvali</div>
-      <div id="leaderboardBox" style="font-size:13px;">Yuklanmoqda...</div>
-    </div>
-  </div>
-
-  <!-- 3. SUHBAT EKRANI -->
-  <div class="container hidden" id="viewChat">
-    <div class="card">
-      <div class="card-title">O'yin chat</div>
-      <div id="chatBox" style="min-height:180px; max-height:300px; overflow-y:auto; background:var(--surface); padding:10px; border-radius:10px; margin-bottom:10px; font-size:13px;"></div>
-      <div style="display:flex; gap:8px;">
-        <input id="chatInput" type="text" placeholder="Xabar yozing..." style="flex:1; padding:10px; border-radius:10px; border:1px solid var(--border); font-size:14px;" />
-        <button class="btn btn-primary" id="btnSendChat" style="width:auto; padding:10px 16px;">Yuborish</button>
+        <div class="card" style="margin-top:12px;">
+          <div style="font-size:14px; font-weight:800; margin-bottom:8px;">7 Darajali Botlar</div>
+          <div id="botsQuickList"></div>
+        </div>
       </div>
     </div>
-  </div>
 
-  <!-- PASTKI PANEL (rasmdagidek: Ko'proq, Suhbat, Orqaga, Oldinga) -->
-  <div class="bottom-bar">
-    <button class="b-btn active" id="navMore">
-      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-        <rect x="4" y="4" width="6" height="6" rx="1.5"></rect>
-        <rect x="14" y="4" width="6" height="6" rx="1.5"></rect>
-        <rect x="4" y="14" width="6" height="6" rx="1.5"></rect>
-        <rect x="14" y="14" width="6" height="6" rx="1.5"></rect>
-      </svg>
-      <span>Ko'proq</span>
-    </button>
+    <!-- 3. DOSKA EKRANI (o'yin jarayoni) -->
+    <div id="tabBoard" class="hidden">
+      <div class="section">
+        <div class="card" style="padding:10px 12px;">
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <div>
+              <b id="oppBoardName">Javohir Sindarov</b> <span style="font-size:12px; color:var(--muted);" id="oppBoardElo">(2715)</span>
+            </div>
+            <b id="oppBoardClock" style="font-family:monospace;">10:00</b>
+          </div>
 
-    <button class="b-btn" id="navChat">
-      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-        <path d="M4 5h16v11H8l-4 4V5z"></path>
-        <circle cx="9" cy="10.5" r="1"></circle>
-        <circle cx="12" cy="10.5" r="1"></circle>
-        <circle cx="15" cy="10.5" r="1"></circle>
-      </svg>
-      <span>Suhbat</span>
-    </button>
+          <div class="board-grid" id="chessBoard"></div>
 
-    <button class="b-btn" id="navUndo" disabled>
-      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-        <path d="M9 14l-4-4 4-4"></path>
-        <path d="M5 10h10a4 4 0 0 1 0 8h-3"></path>
-      </svg>
-      <span>Orqaga</span>
-    </button>
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <div>
+              <b id="myBoardName">Shohruh</b> <span style="font-size:12px; color:var(--muted);" id="myBoardElo">(1500)</span>
+            </div>
+            <b id="myBoardClock" style="font-family:monospace;">10:00</b>
+          </div>
 
-    <button class="b-btn" id="navRedo" disabled>
-      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-        <path d="M15 14l4-4-4-4"></path>
-        <path d="M19 10H9a4 4 0 0 0 0 8h3"></path>
-      </svg>
-      <span>Oldinga</span>
-    </button>
+          <div id="boardStatusText" style="margin-top:8px; font-size:13px; font-weight:700; text-align:center; padding:8px; background:#f3f4f6; border-radius:10px;">
+            Sizning yuringiz (Oq)
+          </div>
+
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:8px;">
+            <button class="hero-pill-btn" style="background:#e5e7eb; color:#111; padding:10px;" id="btnBackToLobby">Lobby</button>
+            <button class="hero-pill-btn" style="background:#fee2e2; color:#991b1b; padding:10px;" id="btnBoardResign">Taslim bo'lish</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 4. TURNIR TABI -->
+    <div id="tabTournament" class="hidden">
+      <div class="section">
+        <div class="card">
+          <div style="font-size:16px; font-weight:800; margin-bottom:6px;">🏆 ShaxmatArena Turnirlari</div>
+          <div style="font-size:13px; color:var(--muted); margin-bottom:10px;">
+            Tezkor Blitz (3+0) va Rapid (10+0) bosqichlarida reyting ko'taring va GM unvoniga intiling.
+          </div>
+          <button class="btn-invite" style="width:100%; padding:11px;" id="btnJoinTourney">Turnir o'yiniga kirish</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 5. REYTING TABI -->
+    <div id="tabRating" class="hidden">
+      <div class="section">
+        <div class="card">
+          <div style="font-size:16px; font-weight:800; margin-bottom:8px;">📊 FIDE Reyting Jadvali</div>
+          <div id="ratingTableBody" style="font-size:13px;">Yuklanmoqda...</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 6. MENYU TABI -->
+    <div id="tabMenu" class="hidden">
+      <div class="section">
+        <div class="card">
+          <div style="font-size:16px; font-weight:800; margin-bottom:8px;">☰ Sozlamalar va Taklif</div>
+          <div style="font-size:12px; color:var(--muted); word-break:break-all; margin-bottom:10px;" id="inviteLinkPreview"></div>
+          <button class="btn-invite" style="width:100%; padding:10px;" id="btnCopyInvite">Taklif havolasini nusxalash</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- PASTKI 5 TUGMALI MENYU -->
+    <nav class="bottom-nav">
+      <button class="nav-item active" data-target="tabProfile"><span>👤</span><span>Profil</span></button>
+      <button class="nav-item" data-target="tabGame"><span>♟</span><span>O'yin</span></button>
+      <button class="nav-item" data-target="tabTournament"><span>🏆</span><span>Turnir</span></button>
+      <button class="nav-item" data-target="tabRating"><span>📊</span><span>Reyting</span></button>
+      <button class="nav-item" data-target="tabMenu"><span>☰</span><span>Menyu</span></button>
+    </nav>
   </div>
 
   <script>
@@ -450,106 +599,62 @@
 
     const tgUser = tg?.initDataUnsafe?.user || {
       id: Math.floor(100000 + Math.random() * 899999),
-      first_name: "Bekobod",
-      username: "bekobod"
+      first_name: "Shohruh",
+      username: "shohruh"
     };
 
     const BOTS = [
       { id: 1, name: "Boshlang'ich Bot", title: "Yangi", elo: 1100 },
       { id: 2, name: "Klub O'yinchisi", title: "III razryad", elo: 1350 },
       { id: 3, name: "Taktik Ustasi", title: "II razryad", elo: 1600 },
-      { id: 4, name: "Abu2016", title: "I razryad", elo: 1770 },
+      { id: 4, name: "Hujumchi Bot", title: "I razryad", elo: 1850 },
       { id: 5, name: "Arjun Erigaisi", title: "GM", elo: 2450 },
       { id: 6, name: "Javohir Sindarov", title: "GM", elo: 2715 },
       { id: 7, name: "Nodirbek Abdusattorov", title: "GM", elo: 2765 }
     ];
 
-    // Klassik toza SVG shaxmat donalari (piyoda, ot, fil, rux, farzin, shoh)
     function pieceSVG(color, type) {
       const fill = color === "w" ? "#ffffff" : "#111111";
-      const stroke = color === "w" ? "#111111" : "#111111";
+      const stroke = "#111111";
       const sw = 2.2;
-
-      const paths = {
-        p: `
-          <circle cx="25" cy="15" r="6.2" fill="${fill}" stroke="${stroke}" stroke-width="${sw}"/>
-          <path d="M17 24.5h16c-1.5-2.5-4-3.5-8-3.5s-6.5 1-8 3.5z" fill="${fill}" stroke="${stroke}" stroke-width="${sw}" stroke-linejoin="round"/>
-          <path d="M19 24.5L16.5 38h17L31 24.5" fill="${fill}" stroke="${stroke}" stroke-width="${sw}" stroke-linejoin="round"/>
-          <rect x="12.5" y="38" width="25" height="5" rx="1.5" fill="${fill}" stroke="${stroke}" stroke-width="${sw}"/>
-        `,
-        n: `
-          <path d="M16 38c0-7 2-12 7-16l-2.5-3.5c2.5-3 7-5.5 12-5.5 4.5 0 7.5 3.5 7.5 9 0 7-4 11-7 14l1 2H16z" fill="${fill}" stroke="${stroke}" stroke-width="${sw}" stroke-linejoin="round"/>
-          <circle cx="28.5" cy="17.5" r="1.4" fill="${color === 'w' ? '#111' : '#fff'}"/>
-          <rect x="13" y="38" width="24" height="5" rx="1.5" fill="${fill}" stroke="${stroke}" stroke-width="${sw}"/>
-        `,
-        b: `
-          <circle cx="25" cy="10.5" r="2.6" fill="${fill}" stroke="${stroke}" stroke-width="${sw}"/>
-          <path d="M25 13.5c-6 4.5-8.5 9.5-7 15 1 3.5 3.5 5.5 5 7.5h4c1.5-2 4-4 5-7.5 1.5-5.5-1-10.5-7-15z" fill="${fill}" stroke="${stroke}" stroke-width="${sw}" stroke-linejoin="round"/>
-          <path d="M25 19v7M21.5 22.5h7" stroke="${color === 'w' ? '#111' : '#fff'}" stroke-width="2" stroke-linecap="round"/>
-          <rect x="13" y="36" width="24" height="6.5" rx="1.5" fill="${fill}" stroke="${stroke}" stroke-width="${sw}"/>
-        `,
-        r: `
-          <path d="M15 13h4v3.5h4V13h4v3.5h4V13h4v7.5l-3 3v12.5H18V23.5l-3-3V13z" fill="${fill}" stroke="${stroke}" stroke-width="${sw}" stroke-linejoin="round"/>
-          <rect x="13" y="36" width="24" height="6.5" rx="1.5" fill="${fill}" stroke="${stroke}" stroke-width="${sw}"/>
-        `,
-        q: `
-          <circle cx="12" cy="15" r="2.2" fill="${fill}" stroke="${stroke}" stroke-width="${sw}"/>
-          <circle cx="18.5" cy="12" r="2.2" fill="${fill}" stroke="${stroke}" stroke-width="${sw}"/>
-          <circle cx="25" cy="10.5" r="2.2" fill="${fill}" stroke="${stroke}" stroke-width="${sw}"/>
-          <circle cx="31.5" cy="12" r="2.2" fill="${fill}" stroke="${stroke}" stroke-width="${sw}"/>
-          <circle cx="38" cy="15" r="2.2" fill="${fill}" stroke="${stroke}" stroke-width="${sw}"/>
-          <path d="M13 17l4.5 19h15L37 17l-6.5 11L25 13l-5.5 15L13 17z" fill="${fill}" stroke="${stroke}" stroke-width="${sw}" stroke-linejoin="round"/>
-          <rect x="13.5" y="36" width="23" height="6.5" rx="1.5" fill="${fill}" stroke="${stroke}" stroke-width="${sw}"/>
-        `,
-        k: `
-          <path d="M25 7v8M21.5 10.5h7" stroke="${stroke}" stroke-width="2.4" stroke-linecap="round"/>
-          <path d="M25 15c-5.5 0-9 3.5-9 8.5 0 4 2.5 7 4.5 9.5h9c2-2.5 4.5-5.5 4.5-9.5 0-5-3.5-8.5-9-8.5z" fill="${fill}" stroke="${stroke}" stroke-width="${sw}" stroke-linejoin="round"/>
-          <path d="M16.5 33h17l1.5 3h-20l1.5-3z" fill="${fill}" stroke="${stroke}" stroke-width="${sw}" stroke-linejoin="round"/>
-          <rect x="13.5" y="36" width="23" height="6.5" rx="1.5" fill="${fill}" stroke="${stroke}" stroke-width="${sw}"/>
-        `
+      const d = {
+        p: `<circle cx="25" cy="15" r="6" fill="${fill}" stroke="${stroke}" stroke-width="${sw}"/><path d="M18 24h14l3 14H15l3-14z" fill="${fill}" stroke="${stroke}" stroke-width="${sw}"/><rect x="13" y="38" width="24" height="5" rx="1.5" fill="${fill}" stroke="${stroke}" stroke-width="${sw}"/>`,
+        n: `<path d="M16 38c0-7 2-12 7-16l-2.5-3.5c2.5-3 7-5.5 12-5.5 4.5 0 7.5 3.5 7.5 9 0 7-4 11-7 14l1 2H16z" fill="${fill}" stroke="${stroke}" stroke-width="${sw}"/><rect x="13" y="38" width="24" height="5" rx="1.5" fill="${fill}" stroke="${stroke}" stroke-width="${sw}"/>`,
+        b: `<circle cx="25" cy="11" r="2.6" fill="${fill}" stroke="${stroke}" stroke-width="${sw}"/><path d="M25 14c-6 4.5-8 9.5-6.5 15 1 3 3 5 4.5 7h4c1.5-2 3.5-4 4.5-7 1.5-5.5-.5-10.5-6.5-15z" fill="${fill}" stroke="${stroke}" stroke-width="${sw}"/><rect x="13" y="36" width="24" height="6" rx="1.5" fill="${fill}" stroke="${stroke}" stroke-width="${sw}"/>`,
+        r: `<path d="M15 13h4v3.5h4V13h4v3.5h4V13h4v7.5l-3 3V36H18V23.5l-3-3V13z" fill="${fill}" stroke="${stroke}" stroke-width="${sw}"/><rect x="13" y="36" width="24" height="6" rx="1.5" fill="${fill}" stroke="${stroke}" stroke-width="${sw}"/>`,
+        q: `<path d="M13 17l4.5 19h15L37 17l-6.5 11L25 13l-5.5 15L13 17z" fill="${fill}" stroke="${stroke}" stroke-width="${sw}"/><rect x="13.5" y="36" width="23" height="6" rx="1.5" fill="${fill}" stroke="${stroke}" stroke-width="${sw}"/>`,
+        k: `<path d="M25 7v8M21.5 10.5h7" stroke="${stroke}" stroke-width="2.4" stroke-linecap="round"/><path d="M25 15c-5.5 0-9 3.5-9 8.5 0 4 2.5 7 4.5 9.5h9c2-2.5 4.5-5.5 4.5-9.5 0-5-3.5-8.5-9-8.5z" fill="${fill}" stroke="${stroke}" stroke-width="${sw}"/><rect x="13.5" y="36" width="23" height="6" rx="1.5" fill="${fill}" stroke="${stroke}" stroke-width="${sw}"/>`
       };
-
-      return `<svg class="piece-svg" viewBox="0 0 50 50" xmlns="http://www.w3.org/2000/svg">${paths[type] || ""}</svg>`;
+      return `<svg class="piece-svg" viewBox="0 0 50 50">${d[type] || ""}</svg>`;
     }
-
-    // Rasmdagidek fil-avatar belgisi
-    function avatarBishopSVG() {
-      return `
-        <svg width="32" height="32" viewBox="0 0 50 50" xmlns="http://www.w3.org/2000/svg">
-          <circle cx="25" cy="11" r="2.8" fill="#c4c7cc"/>
-          <path d="M25 14.5c-6.5 5-9 10.5-7.2 16 1.2 3.6 3.7 5.8 5.2 7.8h4c1.5-2 4-4.2 5.2-7.8 1.8-5.5-.7-11-7.2-16z" fill="#c4c7cc"/>
-          <rect x="13.5" y="38.5" width="23" height="5.5" rx="1.5" fill="#c4c7cc"/>
-        </svg>
-      `;
-    }
-
-    document.getElementById("oppAvatar").innerHTML = avatarBishopSVG();
-    document.getElementById("myAvatar").innerHTML = avatarBishopSVG();
 
     const state = {
       user: {
         user_id: tgUser.id,
-        full_name: tgUser.first_name || "Bekobod",
+        full_name: tgUser.first_name || "Shohruh",
         elo: 1500,
-        title: "Yangi"
+        title: "Yangi",
+        wins: 0,
+        losses: 0,
+        draws: 0,
+        gems: 50,
+        likes: 0,
+        region: ""
       },
-      timeControl: "10+0",
-      selectedBot: BOTS[3],
       mode: "bot",
-      roomId: null,
-      myColor: "w",
+      selectedBot: BOTS[5],
       chess: new Chess(),
-      historyFen: [],
-      redoFen: [],
+      myColor: "w",
       selectedSq: null,
       legalTargets: [],
       lastMove: null,
       myTime: 600,
       oppTime: 600,
-      inc: 0,
       timer: null,
       gameOver: false,
-      ws: null
+      ws: null,
+      onlineUsers: [],
+      incomingInvites: []
     };
 
     function titleByElo(elo) {
@@ -563,175 +668,187 @@
       return "Yangi";
     }
 
-    function syncLabels() {
+    function inviteLink() {
+      const botName = (tg?.initDataUnsafe?.bot_username) || "shaxmat_arena_bot";
+      return `https://t.me/${botName}?startapp=us${state.user.user_id}`;
+    }
+
+    function refreshProfileUI() {
       const t = state.user.title || titleByElo(state.user.elo);
-      document.getElementById("myLabel").textContent = `${state.user.full_name} (${state.user.elo})`;
-      document.getElementById("mySub").textContent = t;
-      if (state.mode === "bot") {
-        document.getElementById("oppLabel").textContent = `${state.selectedBot.name} (${state.selectedBot.elo})`;
-        document.getElementById("oppSub").textContent = `${state.selectedBot.title} · Bot`;
+      const total = (state.user.wins || 0) + (state.user.losses || 0) + (state.user.draws || 0);
+      document.getElementById("heroName").textContent = state.user.full_name;
+      document.getElementById("heroElo").textContent = state.user.elo;
+      document.getElementById("heroTitle").textContent = t;
+      document.getElementById("heroLikes").textContent = state.user.likes || 0;
+      document.getElementById("stElo").textContent = state.user.elo;
+      document.getElementById("stGems").textContent = state.user.gems ?? 50;
+      document.getElementById("stWins").textContent = state.user.wins || 0;
+      document.getElementById("stLosses").textContent = state.user.losses || 0;
+      document.getElementById("stDraws").textContent = state.user.draws || 0;
+      document.getElementById("stTotal").textContent = total;
+      document.getElementById("regionLabel").textContent = state.user.region || "Tanlanmagan";
+      document.getElementById("inviteLinkPreview").textContent = inviteLink();
+      document.getElementById("myBoardName").textContent = state.user.full_name;
+      document.getElementById("myBoardElo").textContent = `(${state.user.elo})`;
+    }
+
+    function switchTab(tabId) {
+      ["tabProfile", "tabGame", "tabBoard", "tabTournament", "tabRating", "tabMenu"].forEach(id => {
+        document.getElementById(id).classList.toggle("hidden", id !== tabId);
+      });
+      document.querySelectorAll(".nav-item").forEach(btn => {
+        btn.classList.toggle("active", btn.dataset.target === tabId);
+      });
+      if (tabId === "tabGame") renderOnlinePlayers();
+      if (tabId === "tabRating") loadRating();
+    }
+
+    document.querySelectorAll(".nav-item").forEach(btn => {
+      btn.onclick = () => switchTab(btn.dataset.target);
+    });
+
+    document.getElementById("switchLiveMode").onclick = () => {
+      state.mode = "live";
+      document.getElementById("switchLiveMode").classList.add("active");
+      document.getElementById("switchBotMode").classList.remove("active");
+      switchTab("tabGame");
+    };
+    document.getElementById("switchBotMode").onclick = () => {
+      state.mode = "bot";
+      document.getElementById("switchBotMode").classList.add("active");
+      document.getElementById("switchLiveMode").classList.remove("active");
+      startBotGame(state.selectedBot);
+    };
+
+    document.getElementById("regionSelect").onchange = (e) => {
+      state.user.region = e.target.value;
+      refreshProfileUI();
+    };
+
+    document.getElementById("btnShareInvite").onclick = () => {
+      const text = `♟ ${state.user.full_name} — ShaxmatArena'da, reyting ${state.user.elo} ELO. Men bilan o'ynab ko'r!\n${inviteLink()}`;
+      if (tg?.openTelegramLink) {
+        tg.openTelegramLink(`https://t.me/share/url?url=${encodeURIComponent(inviteLink())}&text=${encodeURIComponent(text)}`);
+      } else {
+        navigator.clipboard?.writeText(text);
+        alert("Taklif matni nusxalandi!");
       }
-      updateHistoryButtons();
-    }
-
-    function updateHistoryButtons() {
-      document.getElementById("navUndo").disabled = state.mode !== "bot" || state.historyFen.length === 0;
-      document.getElementById("navRedo").disabled = state.mode !== "bot" || state.redoFen.length === 0;
-    }
-
-    function showView(name) {
-      document.getElementById("viewGame").classList.toggle("hidden", name !== "game");
-      document.getElementById("viewLobby").classList.toggle("hidden", name !== "lobby");
-      document.getElementById("viewChat").classList.toggle("hidden", name !== "chat");
-      document.getElementById("navMore").classList.toggle("active", name === "lobby");
-      document.getElementById("navChat").classList.toggle("active", name === "chat");
-      if (name === "lobby") loadLeaderboard();
-    }
-
-    document.getElementById("navMore").onclick = () => showView("lobby");
-    document.getElementById("btnQuickLobby").onclick = () => showView("lobby");
-    document.getElementById("btnTopBack").onclick = () => showView("lobby");
-    document.getElementById("btnTopStats").onclick = () => showView("lobby");
-    document.getElementById("navChat").onclick = () => showView("chat");
-
-    document.getElementById("navUndo").onclick = () => {
-      if (state.mode !== "bot" || !state.historyFen.length || state.gameOver) return;
-      state.redoFen.push(state.chess.fen());
-      const prev = state.historyFen.pop();
-      state.chess.load(prev);
-      state.selectedSq = null;
-      state.legalTargets = [];
-      renderBoard();
-      updateHistoryButtons();
+    };
+    document.getElementById("btnCopyInvite").onclick = () => {
+      navigator.clipboard?.writeText(inviteLink());
+      alert("Havola nusxalandi!");
     };
 
-    document.getElementById("navRedo").onclick = () => {
-      if (state.mode !== "bot" || !state.redoFen.length || state.gameOver) return;
-      state.historyFen.push(state.chess.fen());
-      const next = state.redoFen.pop();
-      state.chess.load(next);
-      state.selectedSq = null;
-      state.legalTargets = [];
-      renderBoard();
-      updateHistoryButtons();
-    };
-
-    function parseTC(tc) {
-      const [m, i] = tc.split("+").map(Number);
-      return { sec: (m || 10) * 60, inc: i || 0 };
+    function renderBotsQuick() {
+      const box = document.getElementById("botsQuickList");
+      box.innerHTML = BOTS.map(b => `
+        <div class="player-row">
+          <div class="p-left">
+            <div class="mini-ava">🤖</div>
+            <div>
+              <div class="p-name">${b.name}</div>
+              <div class="p-meta">ELO ${b.elo} · ${b.title}</div>
+            </div>
+          </div>
+          <button class="btn-invite" onclick="startBotGameById(${b.id})">O'ynash</button>
+        </div>
+      `).join("");
     }
 
-    function fmtClock(s) {
+    window.startBotGameById = (id) => {
+      const bot = BOTS.find(x => x.id === id) || BOTS[5];
+      startBotGame(bot);
+    };
+
+    function startBotGame(bot) {
+      state.mode = "bot";
+      state.selectedBot = bot;
+      state.chess = new Chess();
+      state.myColor = "w";
+      state.selectedSq = null;
+      state.legalTargets = [];
+      state.lastMove = null;
+      state.myTime = 600;
+      state.oppTime = 600;
+      state.gameOver = false;
+
+      document.getElementById("oppBoardName").textContent = bot.name;
+      document.getElementById("oppBoardElo").textContent = `(${bot.elo})`;
+      document.getElementById("boardStatusText").textContent = "Sizning yuringiz (Oq)";
+      renderBoard();
+      renderClocks();
+      startClock();
+      switchTab("tabBoard");
+    }
+
+    function fmtSec(s) {
       const v = Math.max(0, Math.floor(s));
-      const mm = String(Math.floor(v / 60)).padStart(2, "0");
-      const ss = String(v % 60).padStart(2, "0");
-      return `${mm}:${ss}`;
+      return `${String(Math.floor(v / 60)).padStart(2, "0")}:${String(v % 60).padStart(2, "0")}`;
     }
 
     function renderClocks() {
-      const myEl = document.getElementById("myClock");
-      const oppEl = document.getElementById("oppClock");
-      myEl.textContent = fmtClock(state.myTime);
-      oppEl.textContent = fmtClock(state.oppTime);
-      const turn = state.chess.turn();
-      myEl.classList.toggle("active-clock", !state.gameOver && turn === state.myColor);
-      oppEl.classList.toggle("active-clock", !state.gameOver && turn !== state.myColor);
+      document.getElementById("myBoardClock").textContent = fmtSec(state.myTime);
+      document.getElementById("oppBoardClock").textContent = fmtSec(state.oppTime);
     }
 
-    function startTimer() {
+    function startClock() {
       clearInterval(state.timer);
       state.timer = setInterval(() => {
         if (state.gameOver) return;
         if (state.chess.turn() === state.myColor) {
           state.myTime = Math.max(0, state.myTime - 0.25);
-          if (state.myTime <= 0) finishMatch("loss", "Vaqt tugadi!");
+          if (state.myTime <= 0) endGame("loss", "Vaqt tugadi!");
         } else {
           state.oppTime = Math.max(0, state.oppTime - 0.25);
-          if (state.oppTime <= 0) finishMatch("win", "Raqibning vaqti tugadi!");
+          if (state.oppTime <= 0) endGame("win", "Raqib vaqti tugadi!");
         }
         renderClocks();
       }, 250);
     }
 
     function renderBoard() {
-      const boardEl = document.getElementById("board");
+      const boardEl = document.getElementById("chessBoard");
       boardEl.innerHTML = "";
       const grid = state.chess.board();
-      const flip = state.myColor === "b";
       const files = ["a", "b", "c", "d", "e", "f", "g", "h"];
 
       for (let r = 0; r < 8; r++) {
         for (let c = 0; c < 8; c++) {
-          const ar = flip ? 7 - r : r;
-          const ac = flip ? 7 - c : c;
-          const sq = `${files[ac]}${8 - ar}`;
-          const isLight = (ar + ac) % 2 === 0;
-
-          const cell = document.createElement("div");
-          cell.className = `sq ${isLight ? "light" : "dark"}`;
-          if (state.selectedSq === sq) cell.classList.add("selected");
-          if (state.legalTargets.includes(sq)) cell.classList.add("legal-move");
+          const sq = `${files[c]}${8 - r}`;
+          const isLight = (r + c) % 2 === 0;
+          const div = document.createElement("div");
+          div.className = `sq ${isLight ? "light" : "dark"}`;
+          if (state.selectedSq === sq) div.classList.add("selected");
+          if (state.legalTargets.includes(sq)) div.classList.add("legal");
           if (state.lastMove && (state.lastMove.from === sq || state.lastMove.to === sq)) {
-            cell.classList.add("last-move");
+            div.classList.add("last-move");
           }
-
-          // Rasmdagidek o'ng chetda 1-8 va pastda a-h koordinatalar
-          if (c === 7) {
-            const rankSpan = document.createElement("span");
-            rankSpan.className = "coord-rank";
-            rankSpan.textContent = String(8 - ar);
-            cell.appendChild(rankSpan);
-          }
-          if (r === 7) {
-            const fileSpan = document.createElement("span");
-            fileSpan.className = "coord-file";
-            fileSpan.textContent = files[ac];
-            cell.appendChild(fileSpan);
-          }
-
-          const piece = grid[ar][ac];
-          if (piece) {
-            cell.insertAdjacentHTML("beforeend", pieceSVG(piece.color, piece.type));
-          }
-
-          cell.onclick = () => handleSquare(sq);
-          boardEl.appendChild(cell);
+          const piece = grid[r][c];
+          if (piece) div.insertAdjacentHTML("beforeend", pieceSVG(piece.color, piece.type));
+          div.onclick = () => onSqClick(sq);
+          boardEl.appendChild(div);
         }
       }
     }
 
-    function handleSquare(sq) {
+    function onSqClick(sq) {
       if (state.gameOver || state.chess.turn() !== state.myColor) return;
-
       if (state.selectedSq && state.legalTargets.includes(sq)) {
-        const fenBefore = state.chess.fen();
         const mv = state.chess.move({ from: state.selectedSq, to: sq, promotion: "q" });
         if (!mv) return;
-
-        state.historyFen.push(fenBefore);
-        state.redoFen = [];
         state.lastMove = { from: mv.from, to: mv.to };
         state.selectedSq = null;
         state.legalTargets = [];
-        state.myTime += state.inc;
         renderBoard();
-        renderClocks();
-        updateHistoryButtons();
-
-        if (checkEnd()) return;
-
-        if (state.mode === "live") {
-          sendWs({ type: "move", room_id: state.roomId, move: mv.san, fen: state.chess.fen() });
-          document.getElementById("gameStatus").textContent = "Raqib yurishi kutilmoqda...";
-        } else {
-          document.getElementById("gameStatus").textContent = "Bot yurmoqda...";
-          setTimeout(botMove, 120);
+        if (checkBoardEnd()) return;
+        if (state.mode === "bot") {
+          document.getElementById("boardStatusText").textContent = "Bot yurmoqda...";
+          setTimeout(botStep, 120);
         }
         return;
       }
-
-      const piece = state.chess.get(sq);
-      if (piece && piece.color === state.myColor) {
+      const p = state.chess.get(sq);
+      if (p && p.color === state.myColor) {
         state.selectedSq = sq;
         state.legalTargets = state.chess.moves({ square: sq, verbose: true }).map(m => m.to);
       } else {
@@ -741,88 +858,55 @@
       renderBoard();
     }
 
-    function botMove() {
-      if (state.gameOver || state.mode !== "bot") return;
+    function botStep() {
+      if (state.gameOver) return;
       const moves = state.chess.moves({ verbose: true });
-      if (!moves.length) { checkEnd(); return; }
-
-      const weights = { p: 100, n: 320, b: 330, r: 500, q: 900, k: 20000 };
-      let chosen = moves[Math.floor(Math.random() * moves.length)];
-      let best = -1e9;
-
+      if (!moves.length) { checkBoardEnd(); return; }
+      const val = { p: 100, n: 320, b: 330, r: 500, q: 900, k: 20000 };
+      let best = moves[Math.floor(Math.random() * moves.length)];
+      let bestScore = -1e9;
       for (const m of moves) {
-        let score = Math.random() * 20;
-        if (m.captured) score += (weights[m.captured] || 100) * 2.1;
-        if (m.san.includes("+")) score += 40;
-        if (m.san.includes("#")) score += 1e6;
-
-        state.chess.move(m);
-        if (state.chess.in_checkmate()) {
-          state.chess.undo();
-          chosen = m;
-          break;
-        }
-        const replies = state.chess.moves({ verbose: true });
-        let risk = 0;
-        for (const r of replies) {
-          if (r.captured) risk = Math.max(risk, weights[r.captured] || 100);
-        }
-        score -= risk * 0.7;
-        state.chess.undo();
-
-        if (score > best) {
-          best = score;
-          chosen = m;
-        }
+        let s = Math.random() * 15;
+        if (m.captured) s += (val[m.captured] || 100) * 2;
+        if (m.san.includes("+")) s += 40;
+        if (s > bestScore) { bestScore = s; best = m; }
       }
-
-      const played = state.chess.move(chosen);
+      const played = state.chess.move(best);
       if (played) {
         state.lastMove = { from: played.from, to: played.to };
-        state.oppTime += state.inc;
         renderBoard();
-        renderClocks();
-        if (!checkEnd()) {
-          document.getElementById("gameStatus").textContent = "Sizning yuringiz";
-        }
+        if (!checkBoardEnd()) document.getElementById("boardStatusText").textContent = "Sizning yuringiz";
       }
     }
 
-    function checkEnd() {
+    function checkBoardEnd() {
       if (state.chess.in_checkmate()) {
-        const res = state.chess.turn() === state.myColor ? "loss" : "win";
-        finishMatch(res, res === "win" ? "Mot! G'alaba!" : "Mot! Raqib yutdi.");
+        const win = state.chess.turn() !== state.myColor;
+        endGame(win ? "win" : "loss", win ? "Mot! G'alaba!" : "Mot! Mag'lubiyat.");
         return true;
       }
-      if (state.chess.in_draw() || state.chess.in_stalemate() || state.chess.in_threefold_repetition()) {
-        finishMatch("draw", "Durang!");
+      if (state.chess.in_draw() || state.chess.in_stalemate()) {
+        endGame("draw", "Durang!");
         return true;
       }
       return false;
     }
 
-    function calcDelta(myElo, oppElo, score) {
-      const exp = 1 / (1 + Math.pow(10, (oppElo - myElo) / 400));
-      const k = myElo >= 2400 ? 16 : 24;
-      return Math.round(k * (score - exp));
-    }
-
-    async function finishMatch(outcome, msg) {
+    async function endGame(outcome, label) {
       if (state.gameOver) return;
       state.gameOver = true;
       clearInterval(state.timer);
-      renderClocks();
-
       const oppElo = state.mode === "bot" ? state.selectedBot.elo : 1500;
+      const exp = 1 / (1 + Math.pow(10, (oppElo - state.user.elo) / 400));
       const sc = outcome === "win" ? 1 : outcome === "draw" ? 0.5 : 0;
-      const delta = calcDelta(state.user.elo, oppElo, sc);
+      const delta = Math.round((state.user.elo >= 2400 ? 16 : 24) * (sc - exp));
       state.user.elo = Math.max(800, state.user.elo + delta);
       state.user.title = titleByElo(state.user.elo);
-      syncLabels();
-
-      const sign = delta >= 0 ? `+${delta}` : `${delta}`;
-      document.getElementById("gameStatus").textContent = `${msg} (${sign} ELO → ${state.user.elo})`;
-
+      if (outcome === "win") { state.user.wins += 1; state.user.gems += 5; }
+      if (outcome === "loss") state.user.losses += 1;
+      if (outcome === "draw") state.user.draws += 1;
+      refreshProfileUI();
+      document.getElementById("boardStatusText").textContent = `${label} (${delta >= 0 ? "+" : ""}${delta} ELO)`;
       try {
         await fetch("/api/result", {
           method: "POST",
@@ -832,171 +916,119 @@
       } catch (e) {}
     }
 
-    function startBotMatch() {
-      const { sec, inc } = parseTC(state.timeControl);
-      state.mode = "bot";
-      state.roomId = null;
-      state.myColor = "w";
-      state.chess = new Chess();
-      state.historyFen = [];
-      state.redoFen = [];
-      state.selectedSq = null;
-      state.legalTargets = [];
-      state.lastMove = null;
-      state.myTime = sec;
-      state.oppTime = sec;
-      state.inc = inc;
-      state.gameOver = false;
+    function renderOnlinePlayers() {
+      const invBox = document.getElementById("invitesBox");
+      invBox.innerHTML = state.incomingInvites.map(inv => `
+        <div class="player-row" style="border-color:#c7d2fe;">
+          <div>
+            <div class="p-name">${inv.from_name}</div>
+            <div class="p-meta">ELO ${inv.elo} · sizni o'yinga taklif qildi</div>
+          </div>
+          <div style="display:flex; gap:6px;">
+            <button class="btn-accept" onclick="respondInvite(${inv.from_id}, true)">Qabul qilish</button>
+            <button class="btn-decline" onclick="respondInvite(${inv.from_id}, false)">Rad etish</button>
+          </div>
+        </div>
+      `).join("");
 
-      syncLabels();
-      document.getElementById("gameStatus").textContent = "Sizning yuringiz (Oq)";
-      renderBoard();
-      renderClocks();
-      startTimer();
-      showView("game");
+      const listEl = document.getElementById("onlinePlayersList");
+      const list = state.onlineUsers.length ? state.onlineUsers : [
+        { user_id: state.user.user_id, full_name: state.user.full_name, elo: state.user.elo, gems: state.user.gems, isMe: true }
+      ];
+      document.getElementById("onlineCount").textContent = String(list.length);
+
+      listEl.innerHTML = list.map(u => {
+        const isMe = Number(u.user_id) === Number(state.user.user_id);
+        return `
+          <div class="player-row ${isMe ? "me" : ""}">
+            <div class="p-left">
+              <div class="mini-ava">👤</div>
+              <div>
+                <div class="p-name">${u.full_name || "O'yinchi"}</div>
+                <div class="p-meta">ELO ${u.elo || 1500} · 💎 ${u.gems ?? 50}</div>
+              </div>
+            </div>
+            ${isMe
+              ? `<span style="font-size:12px; color:#4b5563; font-weight:700;">Bu siz</span>`
+              : `<button class="btn-invite" onclick="sendInvite(${u.user_id})">O'yinga taklif</button>`
+            }
+          </div>
+        `;
+      }).join("");
     }
 
-    document.querySelectorAll(".tc-btn").forEach(btn => {
-      btn.onclick = () => {
-        document.querySelectorAll(".tc-btn").forEach(b => b.classList.remove("active"));
-        btn.classList.add("active");
-        state.timeControl = btn.dataset.tc;
-      };
-    });
-
-    function renderBotsList() {
-      const box = document.getElementById("botsContainer");
-      box.innerHTML = "";
-      BOTS.forEach(b => {
-        const el = document.createElement("div");
-        el.className = "bot-row" + (state.selectedBot.id === b.id ? " selected" : "");
-        el.innerHTML = `<div><b>${b.name}</b> <span style="font-size:12px; color:#6b7280;">(${b.title})</span></div><b>${b.elo}</b>`;
-        el.onclick = () => { state.selectedBot = b; renderBotsList(); };
-        box.appendChild(el);
-      });
-    }
-
-    document.getElementById("btnPlaySelectedBot").onclick = startBotMatch;
-    document.getElementById("btnResign").onclick = () => {
-      if (state.gameOver) { showView("lobby"); return; }
-      if (state.mode === "live" && state.roomId) sendWs({ type: "resign", room_id: state.roomId });
-      finishMatch("loss", "Siz taslim bo'ldingiz.");
-    };
-
-    function connectWs() {
-      if (state.ws && (state.ws.readyState === WebSocket.OPEN || state.ws.readyState === WebSocket.CONNECTING)) {
-        return state.ws;
+    window.sendInvite = (targetId) => {
+      if (state.ws && state.ws.readyState === WebSocket.OPEN) {
+        state.ws.send(JSON.stringify({
+          type: "invite",
+          target_id: targetId,
+          from_id: state.user.user_id,
+          from_name: state.user.full_name,
+          elo: state.user.elo
+        }));
       }
-      const proto = location.protocol === "https:" ? "wss:" : "ws:";
-      const ws = new WebSocket(`${proto}//${location.host}/ws/${state.user.user_id}`);
-      state.ws = ws;
-
-      ws.onmessage = (ev) => {
-        const d = JSON.parse(ev.data);
-        if (d.type === "matched") {
-          document.getElementById("liveSearchBox").classList.add("hidden");
-          document.getElementById("btnCancelLive").classList.add("hidden");
-
-          const { sec, inc } = parseTC(d.time_control || state.timeControl);
-          state.mode = "live";
-          state.roomId = d.room_id;
-          state.myColor = d.color || "w";
-          state.chess = new Chess();
-          state.historyFen = [];
-          state.redoFen = [];
-          state.selectedSq = null;
-          state.legalTargets = [];
-          state.lastMove = null;
-          state.myTime = sec;
-          state.oppTime = sec;
-          state.inc = inc;
-          state.gameOver = false;
-
-          document.getElementById("oppLabel").textContent = `${d.opponent_name || "Raqib"} (${d.opponent_elo || 1500})`;
-          document.getElementById("oppSub").textContent = "Jonli o'yin";
-          syncLabels();
-          document.getElementById("gameStatus").textContent =
-            state.myColor === "w" ? "Raqib topildi! Sizning yuringiz" : "Raqib topildi! Yurishni kuting...";
-          renderBoard();
-          renderClocks();
-          startTimer();
-          showView("game");
-        } else if (d.type === "move" && d.room_id === state.roomId) {
-          if (d.fen) state.chess.load(d.fen);
-          state.oppTime += state.inc;
-          renderBoard();
-          renderClocks();
-          if (!checkEnd()) document.getElementById("gameStatus").textContent = "Sizning yuringiz";
-        } else if (d.type === "opponent_left" && !state.gameOver) {
-          finishMatch("win", "Raqib o'yindan chiqdi. G'alaba!");
-        } else if (d.type === "chat") {
-          addChat(d.sender || "O'yinchi", d.text || "");
-        }
-      };
-      return ws;
-    }
-
-    function sendWs(payload) {
-      const ws = connectWs();
-      if (ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify(payload));
-      else ws.addEventListener("open", () => ws.send(JSON.stringify(payload)), { once: true });
-    }
-
-    document.getElementById("btnFindLive").onclick = () => {
-      document.getElementById("liveSearchBox").classList.remove("hidden");
-      document.getElementById("btnCancelLive").classList.remove("hidden");
-      sendWs({
-        type: "find_match",
-        user_id: state.user.user_id,
-        name: state.user.full_name,
-        elo: state.user.elo,
-        time_control: state.timeControl
-      });
+      alert("Taklif yuborildi!");
     };
 
-    document.getElementById("btnCancelLive").onclick = () => {
-      document.getElementById("liveSearchBox").classList.add("hidden");
-      document.getElementById("btnCancelLive").classList.add("hidden");
-      sendWs({ type: "cancel_match", user_id: state.user.user_id });
+    window.respondInvite = (fromId, accepted) => {
+      state.incomingInvites = state.incomingInvites.filter(x => x.from_id !== fromId);
+      renderOnlinePlayers();
+      if (state.ws && state.ws.readyState === WebSocket.OPEN) {
+        state.ws.send(JSON.stringify({ type: "invite_response", target_id: fromId, accepted }));
+      }
+      if (accepted) startBotGame(BOTS[3]);
     };
 
-    function addChat(sender, text) {
-      const box = document.getElementById("chatBox");
-      const p = document.createElement("div");
-      p.style.marginBottom = "6px";
-      p.innerHTML = `<b>${sender}:</b> ${text}`;
-      box.appendChild(p);
-      box.scrollTop = box.scrollHeight;
-    }
-
-    document.getElementById("btnSendChat").onclick = () => {
-      const inp = document.getElementById("chatInput");
-      const txt = inp.value.trim();
-      if (!txt) return;
-      addChat(state.user.full_name, txt);
-      sendWs({ type: "chat", sender: state.user.full_name, text: txt });
-      inp.value = "";
+    document.getElementById("bannerRandom").onclick = () => {
+      if (state.ws && state.ws.readyState === WebSocket.OPEN) {
+        state.ws.send(JSON.stringify({
+          type: "find_match",
+          user_id: state.user.user_id,
+          name: state.user.full_name,
+          elo: state.user.elo,
+          time_control: "10+0"
+        }));
+      }
+      startBotGame(BOTS[5]);
     };
+    document.getElementById("bannerFriend").onclick = () => document.getElementById("btnShareInvite").click();
+    document.getElementById("btnOpenBoardFromProfile").onclick = () => switchTab("tabBoard");
+    document.getElementById("btnBackToLobby").onclick = () => switchTab("tabGame");
+    document.getElementById("btnBoardResign").onclick = () => endGame("loss", "Siz taslim bo'ldingiz.");
+    document.getElementById("btnJoinTourney").onclick = () => startBotGame(BOTS[6]);
 
-    async function loadLeaderboard() {
+    async function loadRating() {
       try {
         const r = await fetch("/api/leaderboard");
         const j = await r.json();
-        const list = j.users || [];
-        document.getElementById("leaderboardBox").innerHTML = list.length
-          ? list.map((u, idx) => `<div style="display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid #f0f2f5;"><span><b>#${idx + 1}</b> ${u.full_name} (${u.title})</span><b>${u.elo}</b></div>`).join("")
-          : "Hali natijalar yo'q.";
+        const users = j.users || [];
+        document.getElementById("ratingTableBody").innerHTML = users.length
+          ? users.map((u, i) => `<div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid #eef0f5;"><span><b>#${i + 1}</b> ${u.full_name} <small style="color:#6b7280;">(${u.title || titleByElo(u.elo)})</small></span><b>${u.elo} ELO</b></div>`).join("")
+          : "Hali o'yinchilar yo'q.";
       } catch (e) {
-        document.getElementById("leaderboardBox").textContent = "Yuklanmadi.";
+        document.getElementById("ratingTableBody").textContent = "Yuklanmadi.";
       }
     }
 
-    (async function boot() {
-      renderBotsList();
-      syncLabels();
+    function connectSocket() {
+      const proto = location.protocol === "https:" ? "wss:" : "ws:";
+      const ws = new WebSocket(`${proto}//${location.host}/ws/${state.user.user_id}`);
+      state.ws = ws;
+      ws.onmessage = (ev) => {
+        const d = JSON.parse(ev.data);
+        if (d.type === "invite") {
+          state.incomingInvites.push(d);
+          renderOnlinePlayers();
+        }
+      };
+    }
+
+    (async function init() {
+      renderBotsQuick();
+      refreshProfileUI();
       renderBoard();
       renderClocks();
-      connectWs();
+      connectSocket();
       try {
         const r = await fetch("/api/auth", {
           method: "POST",
@@ -1009,8 +1041,8 @@
         });
         const d = await r.json();
         if (d && d.elo) {
-          state.user = { ...state.user, ...d };
-          syncLabels();
+          state.user = { ...state.user, ...d, gems: 50, likes: 0 };
+          refreshProfileUI();
         }
       } catch (e) {}
     })();
