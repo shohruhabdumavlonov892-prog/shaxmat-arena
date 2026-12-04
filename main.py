@@ -7,7 +7,7 @@ import os
 import secrets
 from contextlib import asynccontextmanager
 from pathlib import Path
-from typing import Any, Dict, Optional
+from typing import Dict, Optional
 from urllib.parse import parse_qsl
 
 import asyncpg
@@ -248,7 +248,6 @@ async def run_bot_polling() -> None:
         logger.warning("BOT_TOKEN topilmadi, bot polling ishga tushirilmadi.")
         return
     try:
-        # Boshqa instansiyalar bilan polling konfliktini kamaytirish uchun webhookni tozalaymiz
         await bot.delete_webhook(drop_pending_updates=False)
         await dp.start_polling(bot, handle_signals=False)
     except asyncio.CancelledError:
@@ -318,24 +317,29 @@ class ChallengeRespondRequest(BaseModel):
     init_data: Optional[str] = None
 
 
-class MoveRequest(BaseModel):
+class BoardMoveRequest(BaseModel):
     match_id: str
-    from_sq: str
-    to_sq: str
-    promotion: Optional[str] = "q"
-    fen: Optional[str] = None
-    san: Optional[str] = None
-    user_id: Optional[int] = None
-    init_data: Optional[str] = None
-    game_over_winner: Optional[str] = None  # "white" | "black" | "draw" | None
+    user_id: int
+    fromR: int
+    fromC: int
+    toR: int
+    toC: int
+    label: Optional[str] = None
 
 
-# --- Sahifa marshrutlari ---
+# --- Sahifa va statik fayl marshrutlari ---
 def serve_html(filename: str) -> HTMLResponse:
     file_path = FRONTEND_DIR / filename
     if not file_path.exists():
         raise HTTPException(status_code=404, detail=f"{filename} topilmadi")
     return HTMLResponse(content=file_path.read_text(encoding="utf-8"))
+
+
+def serve_asset(filename: str, media_type: str) -> FileResponse:
+    file_path = FRONTEND_DIR / filename
+    if not file_path.exists():
+        raise HTTPException(status_code=404, detail=f"{filename} topilmadi")
+    return FileResponse(path=str(file_path), media_type=media_type)
 
 
 @app.get("/")
@@ -353,12 +357,14 @@ async def checkers_page():
     return serve_html("checkers.html")
 
 
+@app.get("/app.js")
+async def app_js():
+    return serve_asset("app.js", "application/javascript")
+
+
 @app.get("/style.css")
 async def style_css():
-    css_path = FRONTEND_DIR / "style.css"
-    if not css_path.exists():
-        raise HTTPException(status_code=404, detail="style.css topilmadi")
-    return FileResponse(path=str(css_path), media_type="text/css")
+    return serve_asset("style.css", "text/css")
 
 
 # --- API Endpointlar ---
@@ -567,10 +573,9 @@ async def get_match_state(match_id: str):
         row = await conn.fetchrow("SELECT * FROM matches WHERE id = $1", match_id)
     if not row:
         raise HTTPException(status_code=404, detail="Match topilmadi")
-
     data = dict(row)
     data["moves"] = json.loads(data.get("moves_json") or "[]")
-    return data
+    return {"ok": True, "match": data, **data}
 
 
 async def broadcast_match_event(match_id: str, payload: dict) -> None:
@@ -586,101 +591,41 @@ async def broadcast_match_event(match_id: str, payload: dict) -> None:
 
 
 @app.post("/api/match/move")
-async def make_match_move(req: MoveRequest):
-    player_id = resolve_user_id(req.user_id, req.init_data)
+async def make_board_move(req: BoardMoveRequest):
     if not db_pool:
         raise HTTPException(status_code=503, detail="Baza ulanmagan")
 
     async with db_pool.acquire() as conn:
         async with conn.transaction():
-            match = await conn.fetchrow(
-                "SELECT * FROM matches WHERE id = $1 FOR UPDATE",
+            row = await conn.fetchrow(
+                "SELECT id, moves_json, status FROM matches WHERE id = $1 FOR UPDATE",
                 req.match_id,
             )
-            if not match:
+            if not row:
                 raise HTTPException(status_code=404, detail="Match topilmadi")
-            if match["status"] != "active":
+            if row["status"] != "active":
                 raise HTTPException(status_code=400, detail="O‘yin yakunlangan")
 
-            white_id = int(match["white_user_id"])
-            black_id = int(match["black_user_id"])
-            current_turn = match["turn"]  # "white" yoki "black"
-
-            # Faqat o‘sha o‘yinchi va faqat o‘z navbatida yura oladi
-            if current_turn == "white" and player_id != white_id:
-                raise HTTPException(status_code=403, detail="Hozir Oqlar (white) navbati")
-            if current_turn == "black" and player_id != black_id:
-                raise HTTPException(status_code=403, detail="Hozir Qoralar (black) navbati")
-
-            moves = json.loads(match["moves_json"] or "[]")
-            move_entry = {
-                "from": req.from_sq,
-                "to": req.to_sq,
-                "promotion": req.promotion,
-                "san": req.san or f"{req.from_sq}-{req.to_sq}",
-                "by": player_id,
-                "color": current_turn,
+            moves = json.loads(row["moves_json"] or "[]")
+            move_obj = {
+                "user_id": int(req.user_id),
+                "fromR": int(req.fromR),
+                "fromC": int(req.fromC),
+                "toR": int(req.toR),
+                "toC": int(req.toC),
+                "label": req.label or f"{req.fromR},{req.fromC}->{req.toR},{req.toC}",
             }
-            moves.append(move_entry)
-
-            next_turn = "black" if current_turn == "white" else "white"
-            new_fen = req.fen or match["fen"]
-            new_status = "active"
-            winner_uid = None
-
-            if req.game_over_winner in {"white", "black", "draw"}:
-                new_status = "finished"
-                if req.game_over_winner == "white":
-                    winner_uid = white_id
-                    loser_uid = black_id
-                elif req.game_over_winner == "black":
-                    winner_uid = black_id
-                    loser_uid = white_id
-                else:
-                    winner_uid = None
-                    loser_uid = None
-
-                if winner_uid and loser_uid:
-                    await conn.execute(
-                        "UPDATE users SET elo = elo + 15, live_wins = live_wins + 1 WHERE telegram_id = $1",
-                        winner_uid,
-                    )
-                    await conn.execute(
-                        "UPDATE users SET elo = GREATEST(100, elo - 15), losses = losses + 1 WHERE telegram_id = $1",
-                        loser_uid,
-                    )
+            moves.append(move_obj)
 
             await conn.execute(
-                """
-                UPDATE matches
-                SET turn = $1,
-                    fen = $2,
-                    moves_json = $3,
-                    status = $4,
-                    winner_user_id = $5,
-                    updated_at = NOW()
-                WHERE id = $6;
-                """,
-                next_turn,
-                new_fen,
+                "UPDATE matches SET moves_json = $1, updated_at = NOW() WHERE id = $2",
                 json.dumps(moves),
-                new_status,
-                winner_uid,
                 req.match_id,
             )
 
-    event_payload = {
-        "type": "move",
-        "match_id": req.match_id,
-        "move": move_entry,
-        "turn": next_turn,
-        "fen": new_fen,
-        "moves": moves,
-        "status": new_status,
-        "winner_user_id": winner_uid,
-    }
-    await broadcast_match_event(req.match_id, event_payload)
-    return {"ok": True, **event_payload}
+    payload = {"type": "move", "match_id": req.match_id, "move": move_obj, "moves": moves}
+    await broadcast_match_event(req.match_id, payload)
+    return {"ok": True, **payload}
 
 
 @app.websocket("/ws/match/{match_id}")
