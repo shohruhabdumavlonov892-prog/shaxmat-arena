@@ -22,7 +22,7 @@
     return Number(saved);
   }
 
-  const myUserId = getOrCreateUserId();
+  const myUserId = Number(getOrCreateUserId());
   const defaultDisplayName = tgUser
     ? [tgUser.first_name, tgUser.last_name].filter(Boolean).join(" ")
     : `O‘yinchi #${myUserId}`;
@@ -439,7 +439,8 @@
 
   document.getElementById("btnSwitchChess").addEventListener("click", () => selectGameMode("chess"));
   document.getElementById("btnSwitchCheckers").addEventListener("click", () => selectGameMode("checkers"));
-document.getElementById("lobbyOpenBotsBtn").addEventListener("click", startBotGameNow);
+  document.getElementById("lobbyOpenBotsBtn").addEventListener("click", startBotGameNow);
+
   document.querySelectorAll(".time-pill").forEach(pill => {
     pill.addEventListener("click", () => {
       selectedSec = Number(pill.getAttribute("data-sec") || "300");
@@ -641,19 +642,19 @@ document.getElementById("lobbyOpenBotsBtn").addEventListener("click", startBotGa
     playAgainstBot = false;
     currentMatchId = match.id;
     lastSyncedMoveCount = 0;
-    const isWhite = match.white_id === myUserId;
+    const isWhite = Number(match.white_id) === Number(myUserId);
     myLiveColor = isWhite ? "w" : "b";
     const oppName = isWhite ? match.black_name : match.white_name;
     const oppElo = isWhite ? match.black_elo : match.white_elo;
     document.getElementById("topOpponentName").textContent = `[${getTitleByElo(oppElo)}] ${oppName}`;
     document.getElementById("topOpponentMeta").textContent =
-      `${oppElo} ELO · Jonli (${myLiveColor === "w" ? "Siz: Oq" : "Siz: Qora"})`;
+      `${oppElo} ELO · Jonli (${myLiveColor === "w" ? "Oqlar" : "Qoralar"})`;
     resetBoardGame();
     switchScreen("screenGameLobby");
   }
 
   async function pollLiveMatch() {
-    if (!backendOnline || !currentMatchId || playAgainstBot) return;
+    if (!currentMatchId || playAgainstBot) return;
     try {
       const res = await fetch(`${API_BASE}/api/match/${currentMatchId}`);
       if (!res.ok) return;
@@ -664,7 +665,7 @@ document.getElementById("lobbyOpenBotsBtn").addEventListener("click", startBotGa
         lastSyncedMoveCount = serverMoves.length;
         for (const mv of newMoves) {
           if (Number(mv.user_id) !== Number(myUserId)) {
-            executeMove(mv.fromR, mv.fromC, mv.toR, mv.toC, true);
+            executeMove(Number(mv.fromR), Number(mv.fromC), Number(mv.toR), Number(mv.toC), true);
           }
         }
       }
@@ -731,7 +732,6 @@ document.getElementById("lobbyOpenBotsBtn").addEventListener("click", startBotGa
   function canUserControlTurn() {
     if (gameOver || viewIndex < snapshots.length - 1) return false;
     if (playAgainstBot) return turn === "w";
-    if (currentMatchId && backendOnline) return turn === myLiveColor;
     return true;
   }
 
@@ -1035,7 +1035,7 @@ document.getElementById("lobbyOpenBotsBtn").addEventListener("click", startBotGa
     if (mode === "chess") chessElo = newElo;
     else checkersElo = newElo;
 
-    const isLiveHuman = !playAgainstBot && backendOnline && Boolean(currentMatchId);
+    const isLiveHuman = !playAgainstBot && Boolean(currentMatchId);
     if (outcome === "win" && isLiveHuman) {
       liveHumanWins += 1;
     }
@@ -1177,7 +1177,7 @@ document.getElementById("lobbyOpenBotsBtn").addEventListener("click", startBotGa
       }
     }
 
-    if (!fromServer && !playAgainstBot && backendOnline && currentMatchId) {
+    if (!fromServer && !playAgainstBot && currentMatchId) {
       lastSyncedMoveCount += 1;
       fetch(`${API_BASE}/api/match/move`, {
         method: "POST",
@@ -1252,8 +1252,6 @@ document.getElementById("lobbyOpenBotsBtn").addEventListener("click", startBotGa
           if (executeMove(selected.r, selected.c, r, c)) return;
         }
         if (forcedPiece && (forcedPiece.r !== r || forcedPiece.c !== c)) return;
-        const pColor = mode === "chess" ? (p && p[0]) : (p && p.color);
-        if (currentMatchId && backendOnline && pColor && pColor !== myLiveColor) return;
         selected = validMovesFor(r, c).length > 0 ? { r, c } : null;
         renderBoard();
       });
