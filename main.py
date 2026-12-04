@@ -768,6 +768,33 @@ async def api_leaderboard():
     return JSONResponse({"users": users})
 
 
+@app.get("/api/match/{match_id}")
+async def api_get_match(match_id: str):
+    match = matches.get(match_id)
+    if not match:
+        return JSONResponse({"detail": "O'yin topilmadi"}, status_code=404)
+    return JSONResponse(match)
+
+
+@app.post("/api/match/move")
+async def api_post_match_move(request: Request):
+    data = await request.json()
+    match_id = data.get("match_id")
+    match = matches.get(match_id)
+    if not match:
+        return JSONResponse({"detail": "O'yin topilmadi"}, status_code=404)
+    move_item = {
+        "user_id": int(data.get("user_id", 0)),
+        "fromR": int(data.get("fromR", 0)),
+        "fromC": int(data.get("fromC", 0)),
+        "toR": int(data.get("toR", 0)),
+        "toC": int(data.get("toC", 0)),
+        "label": data.get("label", ""),
+    }
+    match.setdefault("moves", []).append(move_item)
+    return JSONResponse({"ok": True, "count": len(match["moves"])})
+
+
 @app.websocket("/ws/{user_id}")
 async def websocket_endpoint(websocket: WebSocket, user_id: int):
     await websocket.accept()
