@@ -1,545 +1,288 @@
 import asyncio
+import hashlib
+import hmac
 import json
+import logging
 import os
-import time
-import urllib.parse
-import uuid
+import secrets
 from contextlib import asynccontextmanager
 from pathlib import Path
-from typing import Dict, List, Optional
+from typing import Any, Dict, Optional
+from urllib.parse import parse_qsl
 
-import psycopg2
-from psycopg2.extras import RealDictCursor
-from aiogram import Bot, Dispatcher, F, Router
-from aiogram.client.default import DefaultBotProperties
-from aiogram.enums import ParseMode
+import asyncpg
+from aiogram import Bot, Dispatcher, Router, types
 from aiogram.filters import CommandStart
 from aiogram.types import (
-    CallbackQuery,
     InlineKeyboardButton,
     InlineKeyboardMarkup,
-    MenuButtonWebApp,
-    Message,
+    InlineQuery,
+    InlineQueryResultArticle,
+    InputTextMessageContent,
     WebAppInfo,
 )
-from dotenv import load_dotenv
-from fastapi import FastAPI, Request, WebSocket, WebSocketDisconnect
+from fastapi import FastAPI, HTTPException, Query, WebSocket, WebSocketDisconnect
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
+from fastapi.responses import FileResponse, HTMLResponse
+from fastapi.staticfiles import StaticFiles
+from pydantic import BaseModel
 
-load_dotenv()
+logging.basicConfig(level=logging.INFO)
+logger = logging.getLogger("shaxmat_arena")
 
-BOT_TOKEN = os.getenv("BOT_TOKEN", "").strip()
-DATABASE_URL = os.getenv("DATABASE_URL", "").strip()
-WEBAPP_URL = os.getenv("WEBAPP_URL", "https://shaxmat-arena.onrender.com").strip()
-BOT_USERNAME = os.getenv("BOT_USERNAME", "shaxmatarena_bot").strip().lstrip("@")
-CHANNEL_USERNAME = os.getenv("CHANNEL_USERNAME", "").strip().lstrip("@")
-
+BOT_TOKEN = os.getenv("BOT_TOKEN", "")
+DATABASE_URL = os.getenv("DATABASE_URL", "")
+MINI_APP_URL = os.getenv("MINI_APP_URL", "https://shaxmat-arena.onrender.com")
 BASE_DIR = Path(__file__).resolve().parent
 FRONTEND_DIR = BASE_DIR / "frontend"
-INDEX_HTML_PATH = FRONTEND_DIR / "index.html"
-CHESS_HTML_PATH = FRONTEND_DIR / "chess.html"
-CHECKERS_HTML_PATH = FRONTEND_DIR / "checkers.html"
-ONLINE_TTL_SECONDS = 25
+
+STARTING_ELO = 1500
+CROWN_WINS_STEP = 30
+
+db_pool: Optional[asyncpg.Pool] = None
+bot: Optional[Bot] = None
+dp = Dispatcher()
+router = Router()
+dp.include_router(router)
+
+# Jonli match xonalari uchun WebSocket ulanishlari: match_id -> {user_id: WebSocket}
+active_sockets: Dict[str, Dict[int, WebSocket]] = {}
 
 
-def get_title_by_elo(elo: int) -> str:
-    if elo >= 2500:
-        return "GM"
-    if elo >= 2300:
-        return "IM"
-    if elo >= 2100:
-        return "FM"
-    if elo >= 1900:
-        return "CM"
-    if elo >= 1750:
-        return "I razryad"
-    if elo >= 1600:
-        return "II razryad"
-    if elo >= 1450:
-        return "III razryad"
-    return "Yangi"
+def crown_level_from_wins(live_wins: int) -> int:
+    return max(0, (live_wins or 0) // CROWN_WINS_STEP)
 
 
-def calculate_fide_elo(my_elo: int, opp_elo: int, outcome: str) -> int:
-    score_map = {"win": 1.0, "draw": 0.5, "loss": 0.0}
-    score = score_map.get(outcome, 0.0)
-    expected = 1.0 / (1.0 + 10.0 ** ((opp_elo - my_elo) / 400.0))
-    k_factor = 16 if my_elo >= 2400 else 24
-    delta = round(k_factor * (score - expected))
-    return max(800, my_elo + delta)
-
-
-def get_db_connection():
-    if not DATABASE_URL:
+def verify_init_data(init_data: str, bot_token: str) -> Optional[dict]:
+    if not init_data or not bot_token:
         return None
-    dsn = DATABASE_URL
-    if "neon.tech" in dsn and "sslmode=" not in dsn:
-        sep = "&" if "?" in dsn else "?"
-        dsn = f"{dsn}{sep}sslmode=require"
-    return psycopg2.connect(dsn, cursor_factory=RealDictCursor)
+    parsed = dict(parse_qsl(init_data, keep_blank_values=True))
+    received_hash = parsed.pop("hash", None)
+    if not received_hash:
+        return None
+
+    data_check_string = "\n".join(f"{k}={v}" for k, v in sorted(parsed.items()))
+    secret_key = hmac.new(b"WebAppData", bot_token.encode(), hashlib.sha256).digest()
+    calculated_hash = hmac.new(
+        secret_key, data_check_string.encode(), hashlib.sha256
+    ).hexdigest()
+
+    if not hmac.compare_digest(calculated_hash, received_hash):
+        return None
+
+    user_raw = parsed.get("user")
+    return json.loads(user_raw) if user_raw else None
 
 
-def init_db():
-    if not DATABASE_URL:
-        print("⚠️ DATABASE_URL topilmadi, xotira rejimida ishlaydi.")
-        return
-    conn = None
-    try:
-        conn = get_db_connection()
-        if not conn:
-            return
-        with conn:
-            with conn.cursor() as cur:
-                cur.execute(
-                    """
-                    CREATE TABLE IF NOT EXISTS users (
-                        user_id BIGINT PRIMARY KEY,
-                        username VARCHAR(120) DEFAULT '',
-                        full_name VARCHAR(200) DEFAULT 'O''yinchi',
-                        elo INTEGER NOT NULL DEFAULT 1500,
-                        chess_elo INTEGER NOT NULL DEFAULT 1500,
-                        checkers_elo INTEGER NOT NULL DEFAULT 1500,
-                        title VARCHAR(50) NOT NULL DEFAULT 'Yangi',
-                        wins INTEGER NOT NULL DEFAULT 0,
-                        losses INTEGER NOT NULL DEFAULT 0,
-                        draws INTEGER NOT NULL DEFAULT 0,
-                        live_human_wins INTEGER NOT NULL DEFAULT 0,
-                        bonus_points INTEGER NOT NULL DEFAULT 0,
-                        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-                    );
-                    """
-                )
-                cur.execute("ALTER TABLE users ADD COLUMN IF NOT EXISTS title VARCHAR(50) NOT NULL DEFAULT 'Yangi';")
-                cur.execute("ALTER TABLE users ADD COLUMN IF NOT EXISTS chess_elo INTEGER NOT NULL DEFAULT 1500;")
-                cur.execute("ALTER TABLE users ADD COLUMN IF NOT EXISTS checkers_elo INTEGER NOT NULL DEFAULT 1500;")
-                cur.execute("ALTER TABLE users ADD COLUMN IF NOT EXISTS live_human_wins INTEGER NOT NULL DEFAULT 0;")
-                cur.execute("ALTER TABLE users ADD COLUMN IF NOT EXISTS bonus_points INTEGER NOT NULL DEFAULT 0;")
-        print("✅ Neon PostgreSQL `users` jadvali tayyor.")
-    except Exception as e:
-        print(f"❌ Baza init xatosi: {e}")
-    finally:
-        if conn:
-            conn.close()
+def resolve_user_id(user_id: Optional[int], init_data: Optional[str]) -> int:
+    verified = verify_init_data(init_data or "", BOT_TOKEN)
+    if verified and verified.get("id"):
+        return int(verified["id"])
+    if user_id and int(user_id) > 0:
+        return int(user_id)
+    raise HTTPException(status_code=401, detail="Foydalanuvchi aniqlanmadi")
 
 
-memory_users: Dict[int, dict] = {}
-daily_bonus_claims: Dict[int, str] = {}
+async def init_db_schema(pool: asyncpg.Pool) -> None:
+    async with pool.acquire() as conn:
+        await conn.execute(
+            """
+            CREATE TABLE IF NOT EXISTS users (
+                telegram_id BIGINT PRIMARY KEY,
+                full_name TEXT NOT NULL DEFAULT 'Player',
+                username TEXT,
+                elo INTEGER NOT NULL DEFAULT 1500,
+                live_wins INTEGER NOT NULL DEFAULT 0,
+                losses INTEGER NOT NULL DEFAULT 0,
+                is_online BOOLEAN NOT NULL DEFAULT TRUE,
+                last_seen TIMESTAMPTZ NOT NULL DEFAULT NOW()
+            );
+            """
+        )
+        await conn.execute(
+            """
+            CREATE TABLE IF NOT EXISTS challenges (
+                id TEXT PRIMARY KEY,
+                from_user_id BIGINT NOT NULL,
+                to_user_id BIGINT NOT NULL,
+                game_type TEXT NOT NULL DEFAULT 'chess',
+                status TEXT NOT NULL DEFAULT 'pending',
+                match_id TEXT,
+                created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+            );
+            """
+        )
+        await conn.execute(
+            """
+            CREATE TABLE IF NOT EXISTS matches (
+                id TEXT PRIMARY KEY,
+                game_type TEXT NOT NULL DEFAULT 'chess',
+                white_user_id BIGINT NOT NULL,
+                black_user_id BIGINT NOT NULL,
+                turn TEXT NOT NULL DEFAULT 'white',
+                fen TEXT NOT NULL DEFAULT 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1',
+                moves_json TEXT NOT NULL DEFAULT '[]',
+                status TEXT NOT NULL DEFAULT 'active',
+                winner_user_id BIGINT,
+                updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+            );
+            """
+        )
 
 
-def upsert_user(user_id: int, username: str = "", full_name: str = "O'yinchi") -> dict:
-    clean_name = (full_name or "O'yinchi").strip() or "O'yinchi"
-    clean_user = (username or "").strip()
-
-    if not DATABASE_URL:
-        if user_id not in memory_users:
-            memory_users[user_id] = {
-                "user_id": user_id,
-                "username": clean_user,
-                "full_name": clean_name,
-                "elo": 1500,
-                "chess_elo": 1500,
-                "checkers_elo": 1500,
-                "title": "Yangi",
-                "wins": 0,
-                "losses": 0,
-                "draws": 0,
-                "live_human_wins": 0,
-                "bonus_points": 0,
-            }
-        else:
-            memory_users[user_id]["full_name"] = clean_name
-            if clean_user:
-                memory_users[user_id]["username"] = clean_user
-        return memory_users[user_id]
-
-    conn = None
-    try:
-        conn = get_db_connection()
-        if not conn:
-            raise RuntimeError("DB ulanmadi")
-        with conn:
-            with conn.cursor() as cur:
-                cur.execute(
-                    """
-                    INSERT INTO users (user_id, username, full_name, elo, chess_elo, checkers_elo, title)
-                    VALUES (%s, %s, %s, 1500, 1500, 1500, 'Yangi')
-                    ON CONFLICT (user_id) DO UPDATE
-                    SET full_name = EXCLUDED.full_name,
-                        username = CASE
-                            WHEN EXCLUDED.username <> '' THEN EXCLUDED.username
-                            ELSE users.username
-                        END
-                    RETURNING user_id, username, full_name, elo, chess_elo, checkers_elo, title, wins, losses, draws, live_human_wins, bonus_points;
-                    """,
-                    (user_id, clean_user, clean_name),
-                )
-                row = cur.fetchone()
-        return dict(row)
-    except Exception as e:
-        print(f"❌ upsert_user xatosi: {e}")
-        return {
-            "user_id": user_id,
-            "username": clean_user,
-            "full_name": clean_name,
-            "elo": 1500,
-            "chess_elo": 1500,
-            "checkers_elo": 1500,
-            "title": "Yangi",
-            "wins": 0,
-            "losses": 0,
-            "draws": 0,
-            "live_human_wins": 0,
-            "bonus_points": 0,
-        }
-    finally:
-        if conn:
-            conn.close()
+async def ensure_user_row(
+    pool: asyncpg.Pool,
+    telegram_id: int,
+    full_name: str = "Player",
+    username: Optional[str] = None,
+) -> None:
+    async with pool.acquire() as conn:
+        await conn.execute(
+            """
+            INSERT INTO users (telegram_id, full_name, username, elo, live_wins, losses, is_online, last_seen)
+            VALUES ($1, $2, $3, $4, 0, 0, TRUE, NOW())
+            ON CONFLICT (telegram_id) DO UPDATE SET
+                full_name = COALESCE(NULLIF(EXCLUDED.full_name, ''), users.full_name),
+                username = COALESCE(EXCLUDED.username, users.username),
+                is_online = TRUE,
+                last_seen = NOW();
+            """,
+            telegram_id,
+            full_name or "Player",
+            username,
+            STARTING_ELO,
+        )
 
 
-def add_bonus_points(user_id: int, points: int = 50) -> int:
-    user = upsert_user(user_id)
-    if not DATABASE_URL:
-        user["bonus_points"] = int(user.get("bonus_points", 0)) + points
-        memory_users[user_id] = user
-        return user["bonus_points"]
-
-    conn = None
-    try:
-        conn = get_db_connection()
-        if not conn:
-            return int(user.get("bonus_points", 0))
-        with conn:
-            with conn.cursor() as cur:
-                cur.execute(
-                    """
-                    UPDATE users
-                    SET bonus_points = bonus_points + %s
-                    WHERE user_id = %s
-                    RETURNING bonus_points;
-                    """,
-                    (points, user_id),
-                )
-                row = cur.fetchone()
-        return int(row["bonus_points"]) if row else 0
-    except Exception as e:
-        print(f"❌ add_bonus_points xatosi: {e}")
-        return int(user.get("bonus_points", 0))
-    finally:
-        if conn:
-            conn.close()
-
-
-def apply_match_result(
-    user_id: int,
-    outcome: str,
-    opp_elo: int = 1500,
-    mode: str = "chess",
-    is_live_human: bool = False,
-) -> dict:
-    user = upsert_user(user_id)
-    base_elo = (
-        int(user.get("chess_elo", user.get("elo", 1500)))
-        if mode == "chess"
-        else int(user.get("checkers_elo", user.get("elo", 1500)))
-    )
-    new_mode_elo = calculate_fide_elo(base_elo, int(opp_elo), outcome)
-
-    chess_val = new_mode_elo if mode == "chess" else int(user.get("chess_elo", 1500))
-    checkers_val = new_mode_elo if mode == "checkers" else int(user.get("checkers_elo", 1500))
-    new_title = get_title_by_elo(max(chess_val, checkers_val))
-
-    w_inc = 1 if outcome == "win" else 0
-    l_inc = 1 if outcome == "loss" else 0
-    d_inc = 1 if outcome == "draw" else 0
-    live_win_inc = 1 if (outcome == "win" and is_live_human) else 0
-
-    if not DATABASE_URL:
-        user["chess_elo"] = chess_val
-        user["checkers_elo"] = checkers_val
-        user["elo"] = new_mode_elo
-        user["title"] = new_title
-        user["wins"] += w_inc
-        user["losses"] += l_inc
-        user["draws"] += d_inc
-        user["live_human_wins"] = int(user.get("live_human_wins", 0)) + live_win_inc
-        memory_users[user_id] = user
-        return user
-
-    conn = None
-    try:
-        conn = get_db_connection()
-        if not conn:
-            return user
-        with conn:
-            with conn.cursor() as cur:
-                cur.execute(
-                    """
-                    UPDATE users
-                    SET elo = %s,
-                        chess_elo = %s,
-                        checkers_elo = %s,
-                        title = %s,
-                        wins = wins + %s,
-                        losses = losses + %s,
-                        draws = draws + %s,
-                        live_human_wins = live_human_wins + %s
-                    WHERE user_id = %s
-                    RETURNING user_id, username, full_name, elo, chess_elo, checkers_elo, title, wins, losses, draws, live_human_wins, bonus_points;
-                    """,
-                    (new_mode_elo, chess_val, checkers_val, new_title, w_inc, l_inc, d_inc, live_win_inc, user_id),
-                )
-                row = cur.fetchone()
-        return dict(row) if row else user
-    except Exception as e:
-        print(f"❌ apply_match_result xatosi: {e}")
-        return user
-    finally:
-        if conn:
-            conn.close()
-
-
-def fetch_leaderboard(limit: int = 20) -> list:
-    if not DATABASE_URL:
-        return sorted(memory_users.values(), key=lambda x: x.get("elo", 1500), reverse=True)[:limit]
-    conn = None
-    try:
-        conn = get_db_connection()
-        if not conn:
-            return []
-        with conn:
-            with conn.cursor() as cur:
-                cur.execute(
-                    """
-                    SELECT user_id, username, full_name, elo, chess_elo, checkers_elo, title, wins, losses, draws, live_human_wins
-                    FROM users
-                    ORDER BY elo DESC, live_human_wins DESC, wins DESC
-                    LIMIT %s;
-                    """,
-                    (limit,),
-                )
-                rows = cur.fetchall()
-        return [dict(r) for r in rows]
-    except Exception as e:
-        print(f"❌ fetch_leaderboard xatosi: {e}")
-        return []
-    finally:
-        if conn:
-            conn.close()
-
-
-presence_users: Dict[int, dict] = {}
-challenges: List[dict] = []
-quick_queue: List[dict] = []
-matches: Dict[str, dict] = {}
-user_active_match: Dict[int, str] = {}
-
-connected_sockets: Dict[int, WebSocket] = {}
-waiting_queue: Dict[str, dict] = {}
-rooms: Dict[str, dict] = {}
-user_to_room: Dict[int, str] = {}
-
-
-def cleanup_stale_lobby():
-    now = time.time()
-    for uid, u in list(presence_users.items()):
-        if now - u.get("last_seen", 0) > ONLINE_TTL_SECONDS:
-            presence_users.pop(uid, None)
-            quick_queue[:] = [q for q in quick_queue if q["user_id"] != uid]
-    challenges[:] = [c for c in challenges if c["status"] == "pending" and now - c["created_at"] < 120]
-
-
-def create_http_match(p1: dict, p2: dict, mode: str, minutes: int) -> dict:
-    match_id = str(uuid.uuid4())[:8]
-    elo1 = p1.get("chess_elo", 1500) if mode == "chess" else p1.get("checkers_elo", 1500)
-    elo2 = p2.get("chess_elo", 1500) if mode == "chess" else p2.get("checkers_elo", 1500)
-    match = {
-        "id": match_id,
-        "mode": mode,
-        "minutes": minutes,
-        "white_id": p1["user_id"],
-        "white_name": p1["name"],
-        "white_elo": elo1,
-        "black_id": p2["user_id"],
-        "black_name": p2["name"],
-        "black_elo": elo2,
-        "moves": [],
-        "status": "active",
-    }
-    matches[match_id] = match
-    user_active_match[p1["user_id"]] = match_id
-    user_active_match[p2["user_id"]] = match_id
-    if p1["user_id"] in presence_users:
-        presence_users[p1["user_id"]]["status"] = "in_game"
-    if p2["user_id"] in presence_users:
-        presence_users[p2["user_id"]]["status"] = "in_game"
-    return match
-
-
-async def safe_send(ws: Optional[WebSocket], payload: dict):
-    if not ws:
-        return
-    try:
-        await ws.send_text(json.dumps(payload))
-    except Exception:
-        pass
-
-
-def cleanup_player_queue(user_id: int):
-    for tc, info in list(waiting_queue.items()):
-        if info.get("user_id") == user_id:
-            del waiting_queue[tc]
-
-
-bot_router = Router()
-bot_instance: Optional[Bot] = None
-dp_instance: Optional[Dispatcher] = None
-polling_task: Optional[asyncio.Task] = None
-
-
-def build_webapp_url(path: str = "/chess", mode: str = "chess") -> str:
-    base = WEBAPP_URL.rstrip("/")
-    return f"{base}{path}?mode={urllib.parse.quote(mode)}"
-
-
-def main_menu_keyboard(user_id: int) -> InlineKeyboardMarkup:
-    invite_link = f"https://t.me/{BOT_USERNAME}?startapp=inv_{user_id}"
-    share_url = (
-        f"https://t.me/share/url?url={urllib.parse.quote(invite_link, safe='')}"
-        f"&text={urllib.parse.quote('Shaxmat Arena da birga o‘ynaymiz!')}"
-    )
-    rows = [
-        [
-            InlineKeyboardButton(
-                text="♟ Shaxmat (alohida)",
-                web_app=WebAppInfo(url=build_webapp_url("/chess", "chess")),
-            ),
-            InlineKeyboardButton(
-                text="⚫ Shashka (alohida)",
-                web_app=WebAppInfo(url=build_webapp_url("/checkers", "checkers")),
-            ),
-        ],
-        [
-            InlineKeyboardButton(
-                text="👥 Do‘stni taklif qilish",
-                url=share_url,
-            ),
-            InlineKeyboardButton(
-                text="🎁 Kunlik bonus",
-                callback_data="daily_bonus",
-            ),
-        ],
-    ]
-    if CHANNEL_USERNAME:
-        rows.append(
+# --- Telegram Bot (aiogram) ---
+def build_start_keyboard() -> InlineKeyboardMarkup:
+    return InlineKeyboardMarkup(
+        inline_keyboard=[
             [
                 InlineKeyboardButton(
-                    text="📢 Kanalga qo‘shilish",
-                    url=f"https://t.me/{CHANNEL_USERNAME}",
+                    text="♟ Shaxmat / Chess",
+                    web_app=WebAppInfo(url=f"{MINI_APP_URL}/chess.html"),
+                ),
+                InlineKeyboardButton(
+                    text="⚫ Shashka / Checkers",
+                    web_app=WebAppInfo(url=f"{MINI_APP_URL}/checkers.html"),
+                ),
+            ],
+            [
+                InlineKeyboardButton(
+                    text="🏆 Reyting / Rating",
+                    web_app=WebAppInfo(url=f"{MINI_APP_URL}/chess.html#rating"),
+                ),
+                InlineKeyboardButton(
+                    text="🟢 Onlayn / Online",
+                    web_app=WebAppInfo(url=f"{MINI_APP_URL}/chess.html#online"),
+                ),
+            ],
+            [
+                InlineKeyboardButton(
+                    text="👥 Do‘stni chatda chaqirish",
+                    switch_inline_query="challenge",
                 )
-            ]
+            ],
+        ]
+    )
+
+
+@router.message(CommandStart())
+async def cmd_start(message: types.Message) -> None:
+    if db_pool and message.from_user:
+        await ensure_user_row(
+            db_pool,
+            message.from_user.id,
+            message.from_user.full_name or "Player",
+            message.from_user.username,
         )
-    return InlineKeyboardMarkup(inline_keyboard=rows)
-
-
-async def is_channel_member(user_id: int) -> bool:
-    if not CHANNEL_USERNAME or not bot_instance:
-        return True
-    try:
-        member = await bot_instance.get_chat_member(chat_id=f"@{CHANNEL_USERNAME}", user_id=user_id)
-        return member.status in {"member", "administrator", "creator"}
-    except Exception:
-        return True
-
-
-@bot_router.message(CommandStart())
-async def cmd_start(message: Message):
-    user = message.from_user
-    name = "O‘yinchi"
-    user_id = 0
-    if user:
-        user_id = user.id
-        name = f"{user.first_name or ''} {user.last_name or ''}".strip() or "O‘yinchi"
-        upsert_user(user.id, user.username or "", name)
 
     text = (
-        f"Assalomu alaykum, <b>{name}</b>! 👋\n\n"
-        f"<b>Shaxmat Arena</b> — <b>Shaxmat</b> va <b>Shashka</b> alohida ochiladigan platforma.\n\n"
-        f"• Boshlang‘ich ball: <b>1500 ELO</b>\n"
-        f"• Har <b>30 ta</b> jonli g‘alaba = <b>+1 Toj (👑)</b>"
+        "♟ <b>Shaxmat — onlayn o‘ynang, reytingingizni oshiring.</b>\n"
+        "Do‘stingiz bilan chatda o‘ynash: istalgan chatda "
+        "<code>@shaxmatarena_bot challenge</code> deb yozing va xabarni yuboring.\n\n"
+        "♟ <b>Chess — play online and raise your rating.</b>\n"
+        "Play with a friend right in a chat: type "
+        "<code>@shaxmatarena_bot challenge</code> in any chat and send the message."
+    )
+    await message.answer(text, reply_markup=build_start_keyboard(), parse_mode="HTML")
+
+
+@router.inline_query()
+async def inline_challenge(inline_query: InlineQuery) -> None:
+    sender = inline_query.from_user.full_name or "Do‘stingiz"
+    sender_id = inline_query.from_user.id
+
+    kb = InlineKeyboardMarkup(
+        inline_keyboard=[
+            [
+                InlineKeyboardButton(
+                    text="♟ Partiyani qabul qilish / Accept",
+                    web_app=WebAppInfo(
+                        url=f"{MINI_APP_URL}/chess.html?invite_from={sender_id}"
+                    ),
+                )
+            ]
+        ]
     )
 
-    if bot_instance:
-        try:
-            await bot_instance.set_chat_menu_button(
-                chat_id=message.chat.id,
-                menu_button=MenuButtonWebApp(
-                    text="O‘ynash",
-                    web_app=WebAppInfo(url=build_webapp_url("/chess", "chess")),
-                ),
-            )
-        except Exception:
-            pass
-
-    await message.answer(text, reply_markup=main_menu_keyboard(user_id))
-
-
-@bot_router.callback_query(F.data == "daily_bonus")
-async def on_daily_bonus(callback: CallbackQuery):
-    user_id = callback.from_user.id
-    if not await is_channel_member(user_id):
-        await callback.answer("Avval kanalga obuna bo‘ling!", show_alert=True)
-        return
-    today_key = time.strftime("%Y-%m-%d", time.gmtime())
-    if daily_bonus_claims.get(user_id) == today_key:
-        await callback.answer("Bugungi bonusni allaqachon olgansiz!", show_alert=True)
-        return
-    daily_bonus_claims[user_id] = today_key
-    total_points = add_bonus_points(user_id, 50)
-    await callback.answer(f"🎁 +50 bonus ball qo‘shildi! Jami: {total_points}", show_alert=True)
+    article = InlineQueryResultArticle(
+        id="shaxmat_arena_invite",
+        title="Shaxmat partiyasiga chaqirish",
+        description=f"{sender} sizni onlayn shaxmatga chorlaydi",
+        input_message_content=InputTextMessageContent(
+            message_text=(
+                f"♟ <b>{sender}</b> sizni <b>Shaxmat Arena</b>da o‘ynashga chaqirdi!\n"
+                "Boshlash uchun pastdagi tugmani bosing."
+            ),
+            parse_mode="HTML",
+        ),
+        reply_markup=kb,
+    )
+    await inline_query.answer([article], cache_time=5, is_personal=True)
 
 
-async def start_bot_polling():
-    global bot_instance, dp_instance
+async def run_bot_polling() -> None:
     if not BOT_TOKEN:
-        print("⚠️ BOT_TOKEN topilmadi, Telegram bot ishga tushmadi.")
+        logger.warning("BOT_TOKEN topilmadi, bot polling ishga tushirilmadi.")
         return
-
-    bot_instance = Bot(token=BOT_TOKEN, default=DefaultBotProperties(parse_mode=ParseMode.HTML))
-    dp_instance = Dispatcher()
-    dp_instance.include_router(bot_router)
-
     try:
-        await bot_instance.delete_webhook(drop_pending_updates=True)
-    except Exception as e:
-        print(f"⚠️ delete_webhook ogohlantirishi: {e}")
-
-    print("🤖 ShaxmatArena Telegram Bot ishga tushdi!")
-    await dp_instance.start_polling(
-        bot_instance,
-        handle_signals=False,
-        allowed_updates=dp_instance.resolve_used_update_types(),
-    )
+        # Boshqa instansiyalar bilan polling konfliktini kamaytirish uchun webhookni tozalaymiz
+        await bot.delete_webhook(drop_pending_updates=False)
+        await dp.start_polling(bot, handle_signals=False)
+    except asyncio.CancelledError:
+        pass
+    except Exception as exc:
+        logger.error("Bot polling xatosi: %s", exc)
 
 
+# --- Lifespan (DB + Bot) ---
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    global polling_task
-    init_db()
+    global db_pool, bot
+    if DATABASE_URL:
+        db_pool = await asyncpg.create_pool(dsn=DATABASE_URL, min_size=1, max_size=10)
+        await init_db_schema(db_pool)
+
+    polling_task = None
     if BOT_TOKEN:
-        polling_task = asyncio.create_task(start_bot_polling())
-    yield
-    if polling_task and not polling_task.done():
-        polling_task.cancel()
-        try:
-            await polling_task
-        except asyncio.CancelledError:
-            pass
-    if bot_instance:
-        await bot_instance.session.close()
+        bot = Bot(token=BOT_TOKEN)
+        polling_task = asyncio.create_task(run_bot_polling())
+
+    try:
+        yield
+    finally:
+        if polling_task:
+            polling_task.cancel()
+            await asyncio.gather(polling_task, return_exceptions=True)
+        if bot:
+            await bot.session.close()
+        if db_pool:
+            await db_pool.close()
 
 
-app = FastAPI(title="ShaxmatArena", lifespan=lifespan)
+app = FastAPI(title="Shaxmat Arena", lifespan=lifespan)
 
 app.add_middleware(
     CORSMiddleware,
@@ -549,311 +292,419 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+if FRONTEND_DIR.exists():
+    app.mount("/static", StaticFiles(directory=str(FRONTEND_DIR)), name="static")
+
+
+# --- Pydantic modellar ---
+class AuthRequest(BaseModel):
+    init_data: Optional[str] = None
+    user_id: Optional[int] = None
+    full_name: Optional[str] = None
+    username: Optional[str] = None
+
+
+class ChallengeCreateRequest(BaseModel):
+    to_user_id: int
+    from_user_id: Optional[int] = None
+    init_data: Optional[str] = None
+    game_type: str = "chess"
+
+
+class ChallengeRespondRequest(BaseModel):
+    challenge_id: str
+    accept: bool = True
+    user_id: Optional[int] = None
+    init_data: Optional[str] = None
+
+
+class MoveRequest(BaseModel):
+    match_id: str
+    from_sq: str
+    to_sq: str
+    promotion: Optional[str] = "q"
+    fen: Optional[str] = None
+    san: Optional[str] = None
+    user_id: Optional[int] = None
+    init_data: Optional[str] = None
+    game_over_winner: Optional[str] = None  # "white" | "black" | "draw" | None
+
+
+# --- Sahifa marshrutlari ---
+def serve_html(filename: str) -> HTMLResponse:
+    file_path = FRONTEND_DIR / filename
+    if not file_path.exists():
+        raise HTTPException(status_code=404, detail=f"{filename} topilmadi")
+    return HTMLResponse(content=file_path.read_text(encoding="utf-8"))
+
 
 @app.get("/")
-async def serve_index():
-    if CHESS_HTML_PATH.exists():
-        return FileResponse(CHESS_HTML_PATH)
-    if INDEX_HTML_PATH.exists():
-        return FileResponse(INDEX_HTML_PATH)
-    return HTMLResponse("<h1>ShaxmatArena ishlamoqda</h1>")
+async def root_page():
+    return serve_html("chess.html")
 
 
-@app.get("/chess")
-async def serve_chess():
-    if CHESS_HTML_PATH.exists():
-        return FileResponse(CHESS_HTML_PATH)
-    return HTMLResponse("<h1>chess.html topilmadi</h1>", status_code=404)
+@app.get("/chess.html")
+async def chess_page():
+    return serve_html("chess.html")
 
 
-@app.get("/checkers")
-async def serve_checkers():
-    if CHECKERS_HTML_PATH.exists():
-        return FileResponse(CHECKERS_HTML_PATH)
-    return HTMLResponse("<h1>checkers.html topilmadi</h1>", status_code=404)
+@app.get("/checkers.html")
+async def checkers_page():
+    return serve_html("checkers.html")
 
 
 @app.get("/style.css")
-async def serve_style_css():
+async def style_css():
     css_path = FRONTEND_DIR / "style.css"
-    if css_path.exists():
-        return FileResponse(css_path, media_type="text/css")
-    return HTMLResponse("/* style.css topilmadi */", status_code=404)
+    if not css_path.exists():
+        raise HTTPException(status_code=404, detail="style.css topilmadi")
+    return FileResponse(path=str(css_path), media_type="text/css")
 
 
-@app.get("/app.js")
-async def serve_app_js():
-    js_path = FRONTEND_DIR / "app.js"
-    if js_path.exists():
-        return FileResponse(js_path, media_type="application/javascript")
-    return HTMLResponse("// app.js topilmadi", status_code=404)
-
-
+# --- API Endpointlar ---
 @app.post("/api/auth")
-async def api_auth(request: Request):
-    data = await request.json()
-    user_id = int(data.get("user_id", 0))
-    if not user_id:
-        return JSONResponse({"error": "user_id majburiy"}, status_code=400)
-    user = upsert_user(user_id, data.get("username", ""), data.get("full_name", "O'yinchi"))
-    return JSONResponse(user)
+async def api_auth(req: AuthRequest):
+    verified = verify_init_data(req.init_data or "", BOT_TOKEN)
+    uid = resolve_user_id(
+        verified.get("id") if verified else req.user_id,
+        req.init_data,
+    )
+    name = (
+        (verified.get("first_name") if verified else None)
+        or req.full_name
+        or f"Player_{uid}"
+    )
+    uname = verified.get("username") if verified else req.username
+
+    if db_pool:
+        await ensure_user_row(db_pool, uid, name, uname)
+        async with db_pool.acquire() as conn:
+            row = await conn.fetchrow(
+                "SELECT telegram_id, full_name, username, elo, live_wins, losses, is_online FROM users WHERE telegram_id = $1",
+                uid,
+            )
+            data = dict(row)
+    else:
+        data = {
+            "telegram_id": uid,
+            "full_name": name,
+            "username": uname,
+            "elo": STARTING_ELO,
+            "live_wins": 0,
+            "losses": 0,
+            "is_online": True,
+        }
+
+    data["crown_level"] = crown_level_from_wins(data.get("live_wins", 0))
+    return {"ok": True, "user": data}
 
 
-@app.post("/api/presence")
-async def api_presence(request: Request):
-    cleanup_stale_lobby()
-    data = await request.json()
-    user_id = int(data.get("user_id", 0))
-    if not user_id:
-        return JSONResponse({"detail": "user_id majburiy"}, status_code=400)
-
-    name = (data.get("name") or f"O'yinchi #{user_id}").strip()
-    username = (data.get("username") or "").strip()
-    mode = data.get("mode", "chess")
-
-    db_user = upsert_user(user_id, username, name)
-    active_id = user_active_match.get(user_id)
-    active_match = matches.get(active_id) if active_id else None
-    current_status = "in_game" if (active_match and active_match["status"] == "active") else "online"
-
-    chess_elo = int(db_user.get("chess_elo", db_user.get("elo", 1500)))
-    checkers_elo = int(db_user.get("checkers_elo", db_user.get("elo", 1500)))
-    live_wins = int(db_user.get("live_human_wins", 0))
-
-    now = time.time()
-    me = {
-        "user_id": user_id,
-        "name": name,
-        "username": username,
-        "elo": chess_elo if mode == "chess" else checkers_elo,
-        "chess_elo": chess_elo,
-        "checkers_elo": checkers_elo,
-        "title": db_user.get("title", "Yangi"),
-        "live_human_wins": live_wins,
-        "crown_level": live_wins // 30,
-        "bonus_points": int(db_user.get("bonus_points", 0)),
-        "mode": mode,
-        "status": current_status,
-        "last_seen": now,
-    }
-    presence_users[user_id] = me
-
-    online_players = []
-    for uid, u in presence_users.items():
-        if uid == user_id or u.get("mode") != mode:
-            continue
-        online_players.append({
-            "user_id": u["user_id"],
-            "name": u["name"],
-            "username": u["username"],
-            "elo": u["chess_elo"] if mode == "chess" else u["checkers_elo"],
-            "status": u["status"],
-            "is_friend": False,
-        })
-
-    incoming = [c for c in challenges if c["to_id"] == user_id and c["status"] == "pending"]
-
-    return JSONResponse({
-        "me": me,
-        "online_players": online_players,
-        "incoming_challenges": incoming,
-        "active_match": active_match if (active_match and active_match["status"] == "active") else None,
-    })
-
-
-@app.post("/api/challenge/send")
-async def api_challenge_send(request: Request):
-    cleanup_stale_lobby()
-    data = await request.json()
-    from_id = int(data.get("from_id", 0))
-    to_id = int(data.get("to_id", 0))
-    mode = data.get("mode", "chess")
-    minutes = int(data.get("minutes", 5))
-
-    sender = presence_users.get(from_id)
-    target = presence_users.get(to_id)
-    if not sender or not target:
-        return JSONResponse({"detail": "Foydalanuvchi topilmadi yoki offline"}, status_code=404)
-
-    ch = {
-        "id": str(uuid.uuid4())[:8],
-        "from_id": from_id,
-        "from_name": sender["name"],
-        "from_elo": sender["chess_elo"] if mode == "chess" else sender["checkers_elo"],
-        "to_id": to_id,
-        "mode": mode,
-        "minutes": minutes,
-        "status": "pending",
-        "created_at": time.time(),
-    }
-    challenges.append(ch)
-    return JSONResponse({"ok": True, "challenge": ch})
-
-
-@app.post("/api/challenge/respond")
-async def api_challenge_respond(request: Request):
-    data = await request.json()
-    challenge_id = data.get("challenge_id")
-    user_id = int(data.get("user_id", 0))
-    action = data.get("action")
-
-    ch = next((c for c in challenges if c["id"] == challenge_id and c["to_id"] == user_id), None)
-    if not ch:
-        return JSONResponse({"detail": "Taklif topilmadi"}, status_code=404)
-
-    if action == "decline":
-        ch["status"] = "declined"
-        return JSONResponse({"ok": True})
-
-    if action == "accept":
-        ch["status"] = "accepted"
-        p1 = presence_users.get(ch["from_id"])
-        p2 = presence_users.get(ch["to_id"])
-        if not p1 or not p2:
-            return JSONResponse({"detail": "Raqib tarmoqdan chiqib ketgan"}, status_code=400)
-        match = create_http_match(p1, p2, ch["mode"], ch["minutes"])
-        return JSONResponse({"ok": True, "match": match})
-
-    return JSONResponse({"detail": "Noto'g'ri amal"}, status_code=400)
-
-
-@app.post("/api/quick-match")
-async def api_quick_match(request: Request):
-    cleanup_stale_lobby()
-    data = await request.json()
-    user_id = int(data.get("user_id", 0))
-    mode = data.get("mode", "chess")
-    minutes = int(data.get("minutes", 5))
-
-    me = presence_users.get(user_id)
-    if not me:
-        return JSONResponse({"detail": "Avval /api/presence orqali ulaning"}, status_code=404)
-
-    for idx, item in enumerate(quick_queue):
-        if item["user_id"] != user_id and item["mode"] == mode and item["minutes"] == minutes:
-            other = presence_users.get(item["user_id"])
-            if other:
-                quick_queue.pop(idx)
-                match = create_http_match(other, me, mode, minutes)
-                return JSONResponse({"matched": True, "match": match})
-
-    if not any(q["user_id"] == user_id for q in quick_queue):
-        quick_queue.append({
-            "user_id": user_id,
-            "mode": mode,
-            "minutes": minutes,
-            "joined_at": time.time(),
-        })
-
-    return JSONResponse({"matched": False})
-
-
-@app.post("/api/result")
-async def api_result(request: Request):
-    data = await request.json()
-    user_id = int(data.get("user_id", 0))
-    outcome = data.get("outcome", "draw")
-    opp_elo = int(data.get("opp_elo", 1500))
-    mode = data.get("mode", "chess")
-    is_live_human = bool(data.get("is_live_human", False))
-    if not user_id:
-        return JSONResponse({"error": "user_id majburiy"}, status_code=400)
-    updated = apply_match_result(user_id, outcome, opp_elo, mode=mode, is_live_human=is_live_human)
-    return JSONResponse(updated)
+@app.get("/api/online-players")
+async def get_online_players(exclude_user_id: Optional[int] = None):
+    if not db_pool:
+        return {"players": []}
+    async with db_pool.acquire() as conn:
+        rows = await conn.fetch(
+            """
+            SELECT telegram_id, full_name, username, elo, live_wins, losses
+            FROM users
+            WHERE is_online = TRUE
+              AND last_seen >= NOW() - INTERVAL '5 minutes'
+              AND ($1::BIGINT IS NULL OR telegram_id <> $1)
+            ORDER BY elo DESC, live_wins DESC
+            LIMIT 50;
+            """,
+            exclude_user_id,
+        )
+    players = []
+    for r in rows:
+        item = dict(r)
+        item["crown_level"] = crown_level_from_wins(item.get("live_wins", 0))
+        players.append(item)
+    return {"players": players}
 
 
 @app.get("/api/leaderboard")
-async def api_leaderboard():
-    users = fetch_leaderboard(20)
-    return JSONResponse({"users": users})
+async def get_leaderboard():
+    if not db_pool:
+        return {"leaderboard": []}
+    async with db_pool.acquire() as conn:
+        rows = await conn.fetch(
+            """
+            SELECT telegram_id, full_name, username, elo, live_wins, losses, is_online
+            FROM users
+            ORDER BY elo DESC, live_wins DESC
+            LIMIT 50;
+            """
+        )
+    board = []
+    for idx, r in enumerate(rows, start=1):
+        item = dict(r)
+        item["rank"] = idx
+        item["crown_level"] = crown_level_from_wins(item.get("live_wins", 0))
+        board.append(item)
+    return {"leaderboard": board}
+
+
+@app.post("/api/challenges/create")
+async def create_challenge(req: ChallengeCreateRequest):
+    from_id = resolve_user_id(req.from_user_id, req.init_data)
+    if from_id == req.to_user_id:
+        raise HTTPException(status_code=400, detail="O‘zingizga taklif yubora olmaysiz")
+    if not db_pool:
+        raise HTTPException(status_code=503, detail="Baza ulanmagan")
+
+    await ensure_user_row(db_pool, from_id)
+    await ensure_user_row(db_pool, req.to_user_id)
+
+    challenge_id = f"ch_{secrets.token_hex(6)}"
+    async with db_pool.acquire() as conn:
+        await conn.execute(
+            """
+            INSERT INTO challenges (id, from_user_id, to_user_id, game_type, status)
+            VALUES ($1, $2, $3, $4, 'pending');
+            """,
+            challenge_id,
+            from_id,
+            req.to_user_id,
+            req.game_type,
+        )
+    return {"ok": True, "challenge_id": challenge_id, "status": "pending"}
+
+
+@app.get("/api/challenges/incoming")
+async def get_incoming_challenges(user_id: int = Query(...)):
+    if not db_pool:
+        return {"challenges": []}
+    async with db_pool.acquire() as conn:
+        rows = await conn.fetch(
+            """
+            SELECT c.id, c.from_user_id, c.to_user_id, c.game_type, c.status, c.match_id,
+                   u.full_name AS from_name, u.elo AS from_elo
+            FROM challenges c
+            LEFT JOIN users u ON u.telegram_id = c.from_user_id
+            WHERE c.to_user_id = $1 AND c.status = 'pending'
+            ORDER BY c.created_at DESC;
+            """,
+            user_id,
+        )
+    return {"challenges": [dict(r) for r in rows]}
+
+
+@app.get("/api/challenges/status")
+async def get_challenge_status(challenge_id: str = Query(...)):
+    if not db_pool:
+        raise HTTPException(status_code=503, detail="Baza ulanmagan")
+    async with db_pool.acquire() as conn:
+        row = await conn.fetchrow(
+            "SELECT id, from_user_id, to_user_id, game_type, status, match_id FROM challenges WHERE id = $1",
+            challenge_id,
+        )
+    if not row:
+        raise HTTPException(status_code=404, detail="Taklif topilmadi")
+    return dict(row)
+
+
+@app.post("/api/challenges/respond")
+async def respond_challenge(req: ChallengeRespondRequest):
+    actor_id = resolve_user_id(req.user_id, req.init_data)
+    if not db_pool:
+        raise HTTPException(status_code=503, detail="Baza ulanmagan")
+
+    async with db_pool.acquire() as conn:
+        async with conn.transaction():
+            row = await conn.fetchrow(
+                "SELECT * FROM challenges WHERE id = $1 FOR UPDATE",
+                req.challenge_id,
+            )
+            if not row:
+                raise HTTPException(status_code=404, detail="Taklif topilmadi")
+            if int(row["to_user_id"]) != actor_id:
+                raise HTTPException(status_code=403, detail="Bu taklifga javob berish huquqingiz yo‘q")
+
+            if not req.accept:
+                await conn.execute(
+                    "UPDATE challenges SET status = 'declined' WHERE id = $1",
+                    req.challenge_id,
+                )
+                return {"ok": True, "status": "declined"}
+
+            match_id = row["match_id"] or f"m_{secrets.token_hex(6)}"
+            white_id = int(row["from_user_id"])
+            black_id = int(row["to_user_id"])
+
+            await conn.execute(
+                """
+                INSERT INTO matches (id, game_type, white_user_id, black_user_id, turn, status)
+                VALUES ($1, $2, $3, $4, 'white', 'active')
+                ON CONFLICT (id) DO NOTHING;
+                """,
+                match_id,
+                row["game_type"],
+                white_id,
+                black_id,
+            )
+            await conn.execute(
+                "UPDATE challenges SET status = 'accepted', match_id = $1 WHERE id = $2",
+                match_id,
+                req.challenge_id,
+            )
+
+    return {
+        "ok": True,
+        "status": "accepted",
+        "match_id": match_id,
+        "white_user_id": white_id,
+        "black_user_id": black_id,
+    }
 
 
 @app.get("/api/match/{match_id}")
-async def api_get_match(match_id: str):
-    match = matches.get(match_id)
-    if not match:
-        return JSONResponse({"detail": "O'yin topilmadi"}, status_code=404)
-    return JSONResponse(match)
+async def get_match_state(match_id: str):
+    if not db_pool:
+        raise HTTPException(status_code=503, detail="Baza ulanmagan")
+    async with db_pool.acquire() as conn:
+        row = await conn.fetchrow("SELECT * FROM matches WHERE id = $1", match_id)
+    if not row:
+        raise HTTPException(status_code=404, detail="Match topilmadi")
+
+    data = dict(row)
+    data["moves"] = json.loads(data.get("moves_json") or "[]")
+    return data
+
+
+async def broadcast_match_event(match_id: str, payload: dict) -> None:
+    peers = active_sockets.get(match_id, {})
+    dead_uids = []
+    for uid, ws in peers.items():
+        try:
+            await ws.send_json(payload)
+        except Exception:
+            dead_uids.append(uid)
+    for uid in dead_uids:
+        peers.pop(uid, None)
 
 
 @app.post("/api/match/move")
-async def api_post_match_move(request: Request):
-    data = await request.json()
-    match_id = data.get("match_id")
-    match = matches.get(match_id)
-    if not match:
-        return JSONResponse({"detail": "O'yin topilmadi"}, status_code=404)
-    move_item = {
-        "user_id": int(data.get("user_id", 0)),
-        "fromR": int(data.get("fromR", 0)),
-        "fromC": int(data.get("fromC", 0)),
-        "toR": int(data.get("toR", 0)),
-        "toC": int(data.get("toC", 0)),
-        "label": data.get("label", ""),
-    }
-    match.setdefault("moves", []).append(move_item)
-    return JSONResponse({"ok": True, "count": len(match["moves"])})
+async def make_match_move(req: MoveRequest):
+    player_id = resolve_user_id(req.user_id, req.init_data)
+    if not db_pool:
+        raise HTTPException(status_code=503, detail="Baza ulanmagan")
 
+    async with db_pool.acquire() as conn:
+        async with conn.transaction():
+            match = await conn.fetchrow(
+                "SELECT * FROM matches WHERE id = $1 FOR UPDATE",
+                req.match_id,
+            )
+            if not match:
+                raise HTTPException(status_code=404, detail="Match topilmadi")
+            if match["status"] != "active":
+                raise HTTPException(status_code=400, detail="O‘yin yakunlangan")
 
-@app.websocket("/ws/{user_id}")
-async def websocket_endpoint(websocket: WebSocket, user_id: int):
-    await websocket.accept()
-    connected_sockets[user_id] = websocket
-    try:
-        while True:
-            raw = await websocket.receive_text()
-            msg = json.loads(raw)
-            msg_type = msg.get("type")
-            if msg_type == "find_match":
-                tc = msg.get("time_control", "3+0")
-                name = msg.get("name", "O'yinchi")
-                elo = int(msg.get("elo", 1500))
-                cleanup_player_queue(user_id)
-                opponent = waiting_queue.get(tc)
-                if opponent and opponent.get("user_id") != user_id:
-                    del waiting_queue[tc]
-                    opp_id = int(opponent["user_id"])
-                    room_id = f"room_{uuid.uuid4().hex[:10]}"
-                    rooms[room_id] = {"w": opp_id, "b": user_id, "tc": tc}
-                    user_to_room[opp_id] = room_id
-                    user_to_room[user_id] = room_id
-                    await safe_send(connected_sockets.get(opp_id), {"type": "matched", "room_id": room_id, "color": "w", "time_control": tc, "opponent_name": name, "opponent_elo": elo})
-                    await safe_send(websocket, {"type": "matched", "room_id": room_id, "color": "b", "time_control": tc, "opponent_name": opponent.get("name", "Jonli raqib"), "opponent_elo": opponent.get("elo", 1500)})
+            white_id = int(match["white_user_id"])
+            black_id = int(match["black_user_id"])
+            current_turn = match["turn"]  # "white" yoki "black"
+
+            # Faqat o‘sha o‘yinchi va faqat o‘z navbatida yura oladi
+            if current_turn == "white" and player_id != white_id:
+                raise HTTPException(status_code=403, detail="Hozir Oqlar (white) navbati")
+            if current_turn == "black" and player_id != black_id:
+                raise HTTPException(status_code=403, detail="Hozir Qoralar (black) navbati")
+
+            moves = json.loads(match["moves_json"] or "[]")
+            move_entry = {
+                "from": req.from_sq,
+                "to": req.to_sq,
+                "promotion": req.promotion,
+                "san": req.san or f"{req.from_sq}-{req.to_sq}",
+                "by": player_id,
+                "color": current_turn,
+            }
+            moves.append(move_entry)
+
+            next_turn = "black" if current_turn == "white" else "white"
+            new_fen = req.fen or match["fen"]
+            new_status = "active"
+            winner_uid = None
+
+            if req.game_over_winner in {"white", "black", "draw"}:
+                new_status = "finished"
+                if req.game_over_winner == "white":
+                    winner_uid = white_id
+                    loser_uid = black_id
+                elif req.game_over_winner == "black":
+                    winner_uid = black_id
+                    loser_uid = white_id
                 else:
-                    waiting_queue[tc] = {"user_id": user_id, "name": name, "elo": elo}
-            elif msg_type == "cancel_match":
-                cleanup_player_queue(user_id)
-            elif msg_type == "move":
-                room_id = msg.get("room_id") or user_to_room.get(user_id)
-                room = rooms.get(room_id)
-                if room:
-                    opp_id = room["b"] if room["w"] == user_id else room["w"]
-                    await safe_send(connected_sockets.get(opp_id), {"type": "move", "room_id": room_id, "move": msg.get("move"), "fen": msg.get("fen")})
-            elif msg_type == "resign":
-                room_id = msg.get("room_id") or user_to_room.get(user_id)
-                room = rooms.get(room_id)
-                if room:
-                    opp_id = room["b"] if room["w"] == user_id else room["w"]
-                    await safe_send(connected_sockets.get(opp_id), {"type": "opponent_left", "room_id": room_id})
-                    rooms.pop(room_id, None)
-                    user_to_room.pop(room["w"], None)
-                    user_to_room.pop(room["b"], None)
-            elif msg_type == "chat":
-                sender = msg.get("sender", "O'yinchi")
-                text = (msg.get("text") or "").strip()
-                room_id = msg.get("room_id") or user_to_room.get(user_id)
-                room = rooms.get(room_id) if room_id else None
-                if text and room:
-                    opp_id = room["b"] if room["w"] == user_id else room["w"]
-                    await safe_send(connected_sockets.get(opp_id), {"type": "chat", "room_id": room_id, "sender": sender, "text": text})
+                    winner_uid = None
+                    loser_uid = None
+
+                if winner_uid and loser_uid:
+                    await conn.execute(
+                        "UPDATE users SET elo = elo + 15, live_wins = live_wins + 1 WHERE telegram_id = $1",
+                        winner_uid,
+                    )
+                    await conn.execute(
+                        "UPDATE users SET elo = GREATEST(100, elo - 15), losses = losses + 1 WHERE telegram_id = $1",
+                        loser_uid,
+                    )
+
+            await conn.execute(
+                """
+                UPDATE matches
+                SET turn = $1,
+                    fen = $2,
+                    moves_json = $3,
+                    status = $4,
+                    winner_user_id = $5,
+                    updated_at = NOW()
+                WHERE id = $6;
+                """,
+                next_turn,
+                new_fen,
+                json.dumps(moves),
+                new_status,
+                winner_uid,
+                req.match_id,
+            )
+
+    event_payload = {
+        "type": "move",
+        "match_id": req.match_id,
+        "move": move_entry,
+        "turn": next_turn,
+        "fen": new_fen,
+        "moves": moves,
+        "status": new_status,
+        "winner_user_id": winner_uid,
+    }
+    await broadcast_match_event(req.match_id, event_payload)
+    return {"ok": True, **event_payload}
+
+
+@app.websocket("/ws/match/{match_id}")
+async def match_websocket(websocket: WebSocket, match_id: str, user_id: int = Query(...)):
+    await websocket.accept()
+    active_sockets.setdefault(match_id, {})[user_id] = websocket
+    try:
+        if db_pool:
+            async with db_pool.acquire() as conn:
+                row = await conn.fetchrow("SELECT * FROM matches WHERE id = $1", match_id)
+            if row:
+                data = dict(row)
+                data["moves"] = json.loads(data.get("moves_json") or "[]")
+                await websocket.send_json({"type": "sync", **data})
+
+        while True:
+            msg = await websocket.receive_text()
+            if msg == "ping":
+                await websocket.send_text("pong")
     except WebSocketDisconnect:
         pass
     finally:
-        connected_sockets.pop(user_id, None)
-        cleanup_player_queue(user_id)
-        room_id = user_to_room.pop(user_id, None)
-        if room_id and room_id in rooms:
-            room = rooms.pop(room_id)
-            opp_id = room["b"] if room["w"] == user_id else room["w"]
-            user_to_room.pop(opp_id, None)
-            await safe_send(connected_sockets.get(opp_id), {"type": "opponent_left", "room_id": room_id})
+        room = active_sockets.get(match_id)
+        if room:
+            room.pop(user_id, None)
+            if not room:
+                active_sockets.pop(match_id, None)
