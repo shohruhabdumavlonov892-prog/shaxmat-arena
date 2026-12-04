@@ -439,8 +439,7 @@
 
   document.getElementById("btnSwitchChess").addEventListener("click", () => selectGameMode("chess"));
   document.getElementById("btnSwitchCheckers").addEventListener("click", () => selectGameMode("checkers"));
-  document.getElementById("lobbyOpenBotsBtn").addEventListener("click", () => switchScreen("screenTournament"));
-
+document.getElementById("lobbyOpenBotsBtn").addEventListener("click", startBotGameNow);
   document.querySelectorAll(".time-pill").forEach(pill => {
     pill.addEventListener("click", () => {
       selectedSec = Number(pill.getAttribute("data-sec") || "300");
