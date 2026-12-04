@@ -74,6 +74,8 @@
   let incomingChallenges = [];
   let sentChallengeTo = new Set();
   let currentMatchId = null;
+  let myLiveColor = "w";
+  let lastSyncedMoveCount = 0;
 
   let customName = localStorage.getItem("sa_custom_name") || defaultDisplayName;
   let chessElo = Number(localStorage.getItem("sa_chess_elo") || "1500");
@@ -81,9 +83,6 @@
   let liveHumanWins = Number(localStorage.getItem("sa_live_human_wins") || "0");
   let unlockedLevel = Number(localStorage.getItem("sa_unlocked_level") || "1");
   let selectedBotId = Number(localStorage.getItem("sa_selected_bot") || "1");
-
-  const crownLevel = Math.floor(liveHumanWins / 30);
-  const crownProgressWins = liveHumanWins % 30;
 
   function saveLocalStats() {
     localStorage.setItem("sa_custom_name", customName);
@@ -108,7 +107,6 @@
 
   const root = document.getElementById("appRoot");
   root.innerHTML = `
-    <!-- 1. PROFIL VA MENYU EKRANI -->
     <section class="screen active" id="screenProfile">
       <div class="profile-hero">
         <div class="hero-top-actions">
@@ -128,19 +126,15 @@
         </div>
       </div>
 
-      <!-- Shashka va Shaxmat alohida kirish/o'tish tugmalari -->
       <div class="game-switch-row">
         <button class="game-mode-btn checkers ${mode === "checkers" ? "active" : ""}" id="btnSwitchCheckers">
-          <span>⚫</span>
-          <span>Shashka</span>
+          <span>⚫</span><span>Shashka</span>
         </button>
         <button class="game-mode-btn chess ${mode === "chess" ? "active" : ""}" id="btnSwitchChess">
-          <span>♟</span>
-          <span>Shaxmat</span>
+          <span>♟</span><span>Shaxmat</span>
         </button>
       </div>
 
-      <!-- 30 ta jonli g'alaba = Toj progress kartasi -->
       <div class="card">
         <div class="section-header">
           <div class="card-title" id="crownCardTitle">👑 Toj darajasi: 0 — Keyingi tojgacha 30 ta jonli g‘alaba</div>
@@ -149,10 +143,9 @@
         <div class="progress-track">
           <div class="progress-fill" id="crownProgressBar" style="width:0%"></div>
         </div>
-        <div class="card-sub" id="crownCardSub">Jonli o‘yinchilar ustidan har 30 g‘alaba Toj darajasini +1 ko‘taradi.</div>
+        <div class="card-sub">Jonli o‘yinchilar ustidan har 30 g‘alaba Toj darajasini +1 ko‘taradi.</div>
       </div>
 
-      <!-- Telegram va Instagram ulashish + Guruh turniri -->
       <button class="action-card" id="shareTelegramCard">
         <div class="action-left">
           <div class="action-icon" style="background:#e0f2fe;color:#0284c7;">✈️</div>
@@ -187,7 +180,6 @@
       </button>
     </section>
 
-    <!-- 2. O'YIN VA JONLI LOBBI EKRANI -->
     <section class="screen" id="screenGameLobby">
       <div class="card">
         <div class="section-header">
@@ -243,7 +235,6 @@
         </div>
       </div>
 
-      <!-- Taxta qismi -->
       <div class="player-bar">
         <div>
           <div class="card-title" id="topOpponentName">Raqib (Qora)</div>
@@ -276,7 +267,6 @@
       <div class="card card-sub" id="moveHistoryText">Yurishlar tarixi bo‘sh</div>
     </section>
 
-    <!-- 3. TURNIR VA BOTLAR EKRANI -->
     <section class="screen" id="screenTournament">
       <div class="card">
         <div class="section-title">🤖 10 bosqichli Botlar & Turnir</div>
@@ -286,7 +276,6 @@
       <div id="botsListWrap"></div>
     </section>
 
-    <!-- 4. REYTING EKRANI -->
     <section class="screen" id="screenRating">
       <div class="card">
         <div class="section-title">📊 Reyting va Toj jadvali</div>
@@ -295,7 +284,6 @@
       <div class="card" id="leaderboardWrap">Yuklanmoqda...</div>
     </section>
 
-    <!-- 5. MENYU EKRANI -->
     <section class="screen" id="screenMenu">
       <div class="card">
         <div class="section-title">☰ Tezkor bo‘limlar</div>
@@ -429,7 +417,7 @@
     if (navigator.clipboard) {
       navigator.clipboard.writeText(msg).catch(() => {});
     }
-    alert("Instagram uchun matn va havola nusxalandi! Endi Instagram Story yoki sahifangizga joylashtiring.");
+    alert("Instagram uchun matn va havola nusxalandi!");
   }
 
   document.getElementById("shareTelegramCard").addEventListener("click", shareOnTelegram);
@@ -437,12 +425,12 @@
   document.getElementById("heroInviteMsgBtn").addEventListener("click", shareOnTelegram);
   document.getElementById("lobbyInviteFriendBtn").addEventListener("click", shareOnTelegram);
   document.getElementById("shareInstagramCard").addEventListener("click", shareOnInstagram);
-  document.getElementById("groupTourneyCard").addEventListener("click", () => {
-    shareOnTelegram();
-  });
+  document.getElementById("groupTourneyCard").addEventListener("click", shareOnTelegram);
 
   function selectGameMode(newMode) {
     mode = newMode === "checkers" ? "checkers" : "chess";
+    currentMatchId = null;
+    playAgainstBot = false;
     refreshProfileAndHeader();
     renderBotsScreen();
     resetBoardGame();
@@ -499,6 +487,7 @@
     const bot = getSelectedBot();
     playAgainstBot = true;
     currentMatchId = null;
+    myLiveColor = "w";
     document.getElementById("topOpponentName").textContent = `${bot.name} (Qora Bot)`;
     document.getElementById("topOpponentMeta").textContent = `${bot.id}-daraja · ${bot.elo} ELO`;
     resetBoardGame();
@@ -542,7 +531,7 @@
     } catch (_) {
       backendOnline = false;
       document.getElementById("lobbyLiveSummary").textContent =
-        "Server kutilmoqda · Bot va mahalliy o‘yin tayyor";
+        "Server kutilmoqda · Bot o‘yini tayyor";
       document.getElementById("onlineCountBadge").textContent = "0 online";
       renderOnlinePlayers();
       refreshProfileAndHeader();
@@ -652,13 +641,35 @@
   function startLiveMatch(match) {
     playAgainstBot = false;
     currentMatchId = match.id;
+    lastSyncedMoveCount = 0;
     const isWhite = match.white_id === myUserId;
+    myLiveColor = isWhite ? "w" : "b";
     const oppName = isWhite ? match.black_name : match.white_name;
     const oppElo = isWhite ? match.black_elo : match.white_elo;
     document.getElementById("topOpponentName").textContent = `[${getTitleByElo(oppElo)}] ${oppName}`;
-    document.getElementById("topOpponentMeta").textContent = `${oppElo} ELO · Jonli raqib`;
+    document.getElementById("topOpponentMeta").textContent =
+      `${oppElo} ELO · Jonli (${myLiveColor === "w" ? "Siz: Oq" : "Siz: Qora"})`;
     resetBoardGame();
     switchScreen("screenGameLobby");
+  }
+
+  async function pollLiveMatch() {
+    if (!backendOnline || !currentMatchId || playAgainstBot) return;
+    try {
+      const res = await fetch(`${API_BASE}/api/match/${currentMatchId}`);
+      if (!res.ok) return;
+      const match = await res.json();
+      const serverMoves = match.moves || [];
+      if (serverMoves.length > lastSyncedMoveCount) {
+        const newMoves = serverMoves.slice(lastSyncedMoveCount);
+        lastSyncedMoveCount = serverMoves.length;
+        for (const mv of newMoves) {
+          if (Number(mv.user_id) !== Number(myUserId)) {
+            executeMove(mv.fromR, mv.fromC, mv.toR, mv.toC, true);
+          }
+        }
+      }
+    } catch (_) {}
   }
 
   async function loadLeaderboard() {
@@ -678,12 +689,12 @@
       wrap.innerHTML = users
         .map((u, idx) => {
           const eloVal = Number(u.elo || 1500);
-          const winsVal = Number(u.wins || 0);
+          const winsVal = Number(u.live_human_wins || u.wins || 0);
           const crowns = Math.floor(winsVal / 30);
           return `<div class="player-row-item">
             <div>
               <div class="card-title">#${idx + 1} [${getTitleByElo(eloVal)}] ${u.full_name || "O‘yinchi"}</div>
-              <div class="card-sub">G‘alabalar: ${winsVal} · Toj: 👑 ${crowns}</div>
+              <div class="card-sub">Jonli g‘alabalar: ${winsVal} · Toj: 👑 ${crowns}</div>
             </div>
             <span class="badge-pill">${eloVal} ELO</span>
           </div>`;
@@ -694,7 +705,6 @@
     }
   }
 
-  // --- SHAXMAT VA SHASHKA MANTIQI + 30 JONLI G'ALABA = TOJ + ELO ---
   const FILES = ["a", "b", "c", "d", "e", "f", "g", "h"];
   const PIECE_VALUES = { P: 100, N: 320, B: 330, R: 500, Q: 900, K: 20000 };
 
@@ -718,6 +728,13 @@
 
   const inside = (r, c) => r >= 0 && r < 8 && c >= 0 && c < 8;
   const toCoord = (r, c) => `${FILES[c]}${8 - r}`;
+
+  function canUserControlTurn() {
+    if (gameOver || viewIndex < snapshots.length - 1) return false;
+    if (playAgainstBot) return turn === "w";
+    if (currentMatchId && backendOnline) return turn === myLiveColor;
+    return true;
+  }
 
   function cloneBoard(b, m) {
     if (m === "chess") return b.map(row => [...row]);
@@ -1019,7 +1036,7 @@
     if (mode === "chess") chessElo = newElo;
     else checkersElo = newElo;
 
-    const isLiveHuman = !playAgainstBot && backendOnline;
+    const isLiveHuman = !playAgainstBot && backendOnline && Boolean(currentMatchId);
     if (outcome === "win" && isLiveHuman) {
       liveHumanWins += 1;
     }
@@ -1078,7 +1095,7 @@
     nextBtn.disabled = viewIndex >= snapshots.length - 1;
   }
 
-  function executeMove(fromR, fromC, toR, toC) {
+  function executeMove(fromR, fromC, toR, toC, fromServer = false) {
     if (viewIndex < snapshots.length - 1) return false;
     const chosen = validMovesFor(fromR, fromC).find(m => m.r === toR && m.c === toC);
     if (!chosen) return false;
@@ -1161,11 +1178,28 @@
       }
     }
 
+    if (!fromServer && !playAgainstBot && backendOnline && currentMatchId) {
+      lastSyncedMoveCount += 1;
+      fetch(`${API_BASE}/api/match/move`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          match_id: currentMatchId,
+          user_id: myUserId,
+          fromR,
+          fromC,
+          toR,
+          toC,
+          label,
+        }),
+      }).catch(() => {});
+    }
+
     renderBoard();
     renderHistory();
     updateClocksUI();
 
-    if (!gameOver && turn === "b" && (playAgainstBot || !backendOnline)) {
+    if (!gameOver && turn === "b" && playAgainstBot) {
       setTimeout(() => {
         const pick = chooseBotMove();
         if (pick) executeMove(pick.fromR, pick.fromC, pick.move.r, pick.move.c);
@@ -1213,13 +1247,14 @@
       }
 
       sq.addEventListener("click", () => {
-        if (gameOver || viewIndex < snapshots.length - 1) return;
-        if ((playAgainstBot || !backendOnline) && turn !== "w") return;
+        if (!canUserControlTurn()) return;
         if (selected) {
           if (selected.r === r && selected.c === c && !forcedPiece) { selected = null; renderBoard(); return; }
           if (executeMove(selected.r, selected.c, r, c)) return;
         }
         if (forcedPiece && (forcedPiece.r !== r || forcedPiece.c !== c)) return;
+        const pColor = mode === "chess" ? (p && p[0]) : (p && p.color);
+        if (currentMatchId && backendOnline && pColor && pColor !== myLiveColor) return;
         selected = validMovesFor(r, c).length > 0 ? { r, c } : null;
         renderBoard();
       });
@@ -1288,5 +1323,6 @@
   renderBotsScreen();
   resetBoardGame();
   syncPresence();
-  setInterval(syncPresence, 6000);
+  setInterval(syncPresence, 5000);
+  setInterval(pollLiveMatch, 1500);
 })();
