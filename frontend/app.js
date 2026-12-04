@@ -648,8 +648,10 @@
     const oppElo = isWhite ? match.black_elo : match.white_elo;
     document.getElementById("topOpponentName").textContent = `[${getTitleByElo(oppElo)}] ${oppName}`;
     document.getElementById("topOpponentMeta").textContent =
-      `${oppElo} ELO · Jonli (${myLiveColor === "w" ? "Oqlar" : "Qoralar"})`;
+      `${oppElo} ELO · Jonli (${myLiveColor === "w" ? "Siz: Oqlar" : "Siz: Qoralar"})`;
     resetBoardGame();
+    document.getElementById("gameStatusText").textContent =
+      turn === myLiveColor ? "Sizning yurishingiz!" : "Raqib yurishini kuting...";
     switchScreen("screenGameLobby");
   }
 
@@ -658,7 +660,8 @@
     try {
       const res = await fetch(`${API_BASE}/api/match/${currentMatchId}`);
       if (!res.ok) return;
-      const match = await res.json();
+      const data = await res.json();
+      const match = data.match || data;
       const serverMoves = match.moves || [];
       if (serverMoves.length > lastSyncedMoveCount) {
         const newMoves = serverMoves.slice(lastSyncedMoveCount);
@@ -681,7 +684,7 @@
     try {
       const res = await fetch(`${API_BASE}/api/leaderboard`);
       const data = await res.json();
-      const users = data.users || [];
+      const users = data.users || data.leaderboard || [];
       if (!users.length) {
         wrap.innerHTML = `<div class="card-sub">Hozircha reyting yozuvlari yo‘q.</div>`;
         return;
@@ -689,7 +692,7 @@
       wrap.innerHTML = users
         .map((u, idx) => {
           const eloVal = Number(u.elo || 1500);
-          const winsVal = Number(u.live_human_wins || u.wins || 0);
+          const winsVal = Number(u.live_human_wins || u.live_wins || u.wins || 0);
           const crowns = Math.floor(winsVal / 30);
           return `<div class="player-row-item">
             <div>
@@ -732,6 +735,7 @@
   function canUserControlTurn() {
     if (gameOver || viewIndex < snapshots.length - 1) return false;
     if (playAgainstBot) return turn === "w";
+    if (currentMatchId) return turn === myLiveColor;
     return true;
   }
 
