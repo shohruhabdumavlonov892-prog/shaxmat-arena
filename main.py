@@ -36,13 +36,13 @@ BOT_USERNAME = os.getenv("BOT_USERNAME", "shaxmatarena_bot").strip().lstrip("@")
 CHANNEL_USERNAME = os.getenv("CHANNEL_USERNAME", "").strip().lstrip("@")
 
 BASE_DIR = Path(__file__).resolve().parent
-INDEX_HTML_PATH = BASE_DIR / "frontend" / "index.html"
+FRONTEND_DIR = BASE_DIR / "frontend"
+INDEX_HTML_PATH = FRONTEND_DIR / "index.html"
+CHESS_HTML_PATH = FRONTEND_DIR / "chess.html"
+CHECKERS_HTML_PATH = FRONTEND_DIR / "checkers.html"
 ONLINE_TTL_SECONDS = 25
 
 
-# =========================================================
-# 1. FIDE ELO VA UNVON TIZIMI
-# =========================================================
 def get_title_by_elo(elo: int) -> str:
     if elo >= 2500:
         return "GM"
@@ -70,9 +70,6 @@ def calculate_fide_elo(my_elo: int, opp_elo: int, outcome: str) -> int:
     return max(800, my_elo + delta)
 
 
-# =========================================================
-# 2. POSTGRESQL (NEON) BAZA BOSHQARUVI
-# =========================================================
 def get_db_connection():
     if not DATABASE_URL:
         return None
@@ -101,21 +98,22 @@ def init_db():
                         username VARCHAR(120) DEFAULT '',
                         full_name VARCHAR(200) DEFAULT 'O''yinchi',
                         elo INTEGER NOT NULL DEFAULT 1500,
+                        chess_elo INTEGER NOT NULL DEFAULT 1500,
+                        checkers_elo INTEGER NOT NULL DEFAULT 1500,
                         title VARCHAR(50) NOT NULL DEFAULT 'Yangi',
                         wins INTEGER NOT NULL DEFAULT 0,
                         losses INTEGER NOT NULL DEFAULT 0,
                         draws INTEGER NOT NULL DEFAULT 0,
+                        live_human_wins INTEGER NOT NULL DEFAULT 0,
                         bonus_points INTEGER NOT NULL DEFAULT 0,
                         created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
                     );
                     """
                 )
-                cur.execute(
-                    """
-                    ALTER TABLE users
-                    ADD COLUMN IF NOT EXISTS bonus_points INTEGER NOT NULL DEFAULT 0;
-                    """
-                )
+                cur.execute("ALTER TABLE users ADD COLUMN IF NOT EXISTS chess_elo INTEGER NOT NULL DEFAULT 1500;")
+                cur.execute("ALTER TABLE users ADD COLUMN IF NOT EXISTS checkers_elo INTEGER NOT NULL DEFAULT 1500;")
+                cur.execute("ALTER TABLE users ADD COLUMN IF NOT EXISTS live_human_wins INTEGER NOT NULL DEFAULT 0;")
+                cur.execute("ALTER TABLE users ADD COLUMN IF NOT EXISTS bonus_points INTEGER NOT NULL DEFAULT 0;")
         print("✅ Neon PostgreSQL `users` jadvali tayyor.")
     except Exception as e:
         print(f"❌ Baza init xatosi: {e}")
@@ -139,10 +137,13 @@ def upsert_user(user_id: int, username: str = "", full_name: str = "O'yinchi") -
                 "username": clean_user,
                 "full_name": clean_name,
                 "elo": 1500,
+                "chess_elo": 1500,
+                "checkers_elo": 1500,
                 "title": "Yangi",
                 "wins": 0,
                 "losses": 0,
                 "draws": 0,
+                "live_human_wins": 0,
                 "bonus_points": 0,
             }
         else:
@@ -160,15 +161,15 @@ def upsert_user(user_id: int, username: str = "", full_name: str = "O'yinchi") -
             with conn.cursor() as cur:
                 cur.execute(
                     """
-                    INSERT INTO users (user_id, username, full_name, elo, title)
-                    VALUES (%s, %s, %s, 1500, 'Yangi')
+                    INSERT INTO users (user_id, username, full_name, elo, chess_elo, checkers_elo, title)
+                    VALUES (%s, %s, %s, 1500, 1500, 1500, 'Yangi')
                     ON CONFLICT (user_id) DO UPDATE
                     SET full_name = EXCLUDED.full_name,
                         username = CASE
                             WHEN EXCLUDED.username <> '' THEN EXCLUDED.username
                             ELSE users.username
                         END
-                    RETURNING user_id, username, full_name, elo, title, wins, losses, draws, bonus_points;
+                    RETURNING user_id, username, full_name, elo, chess_elo, checkers_elo, title, wins, losses, draws, live_human_wins, bonus_points;
                     """,
                     (user_id, clean_user, clean_name),
                 )
@@ -181,10 +182,13 @@ def upsert_user(user_id: int, username: str = "", full_name: str = "O'yinchi") -
             "username": clean_user,
             "full_name": clean_name,
             "elo": 1500,
+            "chess_elo": 1500,
+            "checkers_elo": 1500,
             "title": "Yangi",
             "wins": 0,
             "losses": 0,
             "draws": 0,
+            "live_human_wins": 0,
             "bonus_points": 0,
         }
     finally:
@@ -225,21 +229,35 @@ def add_bonus_points(user_id: int, points: int = 50) -> int:
             conn.close()
 
 
-def apply_match_result(user_id: int, outcome: str, opp_elo: int = 1500) -> dict:
+def apply_match_result(
+    user_id: int,
+    outcome: str,
+    opp_elo: int = 1500,
+    mode: str = "chess",
+    is_live_human: bool = False,
+) -> dict:
     user = upsert_user(user_id)
-    new_elo = calculate_fide_elo(int(user["elo"]), int(opp_elo), outcome)
-    new_title = get_title_by_elo(new_elo)
+    base_elo = int(user.get("chess_elo", user.get("elo", 1500))) if mode == "chess" else int(user.get("checkers_elo", user.get("elo", 1500)))
+    new_mode_elo = calculate_fide_elo(base_elo, int(opp_elo), outcome)
+
+    chess_val = new_mode_elo if mode == "chess" else int(user.get("chess_elo", 1500))
+    checkers_val = new_mode_elo if mode == "checkers" else int(user.get("checkers_elo", 1500))
+    new_title = get_title_by_elo(max(chess_val, checkers_val))
 
     w_inc = 1 if outcome == "win" else 0
     l_inc = 1 if outcome == "loss" else 0
     d_inc = 1 if outcome == "draw" else 0
+    live_win_inc = 1 if (outcome == "win" and is_live_human) else 0
 
     if not DATABASE_URL:
-        user["elo"] = new_elo
+        user["chess_elo"] = chess_val
+        user["checkers_elo"] = checkers_val
+        user["elo"] = new_mode_elo
         user["title"] = new_title
         user["wins"] += w_inc
         user["losses"] += l_inc
         user["draws"] += d_inc
+        user["live_human_wins"] = int(user.get("live_human_wins", 0)) + live_win_inc
         memory_users[user_id] = user
         return user
 
@@ -254,14 +272,17 @@ def apply_match_result(user_id: int, outcome: str, opp_elo: int = 1500) -> dict:
                     """
                     UPDATE users
                     SET elo = %s,
+                        chess_elo = %s,
+                        checkers_elo = %s,
                         title = %s,
                         wins = wins + %s,
                         losses = losses + %s,
-                        draws = draws + %s
+                        draws = draws + %s,
+                        live_human_wins = live_human_wins + %s
                     WHERE user_id = %s
-                    RETURNING user_id, username, full_name, elo, title, wins, losses, draws, bonus_points;
+                    RETURNING user_id, username, full_name, elo, chess_elo, checkers_elo, title, wins, losses, draws, live_human_wins, bonus_points;
                     """,
-                    (new_elo, new_title, w_inc, l_inc, d_inc, user_id),
+                    (new_mode_elo, chess_val, checkers_val, new_title, w_inc, l_inc, d_inc, live_win_inc, user_id),
                 )
                 row = cur.fetchone()
         return dict(row) if row else user
@@ -275,7 +296,7 @@ def apply_match_result(user_id: int, outcome: str, opp_elo: int = 1500) -> dict:
 
 def fetch_leaderboard(limit: int = 20) -> list:
     if not DATABASE_URL:
-        return sorted(memory_users.values(), key=lambda x: x["elo"], reverse=True)[:limit]
+        return sorted(memory_users.values(), key=lambda x: x.get("elo", 1500), reverse=True)[:limit]
     conn = None
     try:
         conn = get_db_connection()
@@ -285,9 +306,9 @@ def fetch_leaderboard(limit: int = 20) -> list:
             with conn.cursor() as cur:
                 cur.execute(
                     """
-                    SELECT user_id, username, full_name, elo, title, wins, losses, draws
+                    SELECT user_id, username, full_name, elo, chess_elo, checkers_elo, title, wins, losses, draws, live_human_wins
                     FROM users
-                    ORDER BY elo DESC, wins DESC
+                    ORDER BY elo DESC, live_human_wins DESC, wins DESC
                     LIMIT %s;
                     """,
                     (limit,),
@@ -302,9 +323,6 @@ def fetch_leaderboard(limit: int = 20) -> list:
             conn.close()
 
 
-# =========================================================
-# 3. JONLI LOBBI, VIZOVLAR VA WEBSOCKET MENEJERI
-# =========================================================
 presence_users: Dict[int, dict] = {}
 challenges: List[dict] = []
 quick_queue: List[dict] = []
@@ -368,23 +386,15 @@ def cleanup_player_queue(user_id: int):
             del waiting_queue[tc]
 
 
-# =========================================================
-# 4. AIOGRAM TELEGRAM BOT (YAGONA NUQTA)
-# =========================================================
 bot_router = Router()
 bot_instance: Optional[Bot] = None
 dp_instance: Optional[Dispatcher] = None
 polling_task: Optional[asyncio.Task] = None
 
 
-def build_webapp_url(mode: str = "chess", screen: Optional[str] = None, invite_code: Optional[str] = None) -> str:
-    sep = "&" if "?" in WEBAPP_URL else "?"
-    url = f"{WEBAPP_URL}{sep}mode={urllib.parse.quote(mode)}"
-    if screen:
-        url += f"&screen={urllib.parse.quote(screen)}"
-    if invite_code:
-        url += f"&invite={urllib.parse.quote(invite_code)}"
-    return url
+def build_webapp_url(path: str = "/chess", mode: str = "chess") -> str:
+    base = WEBAPP_URL.rstrip("/")
+    return f"{base}{path}?mode={urllib.parse.quote(mode)}"
 
 
 def main_menu_keyboard(user_id: int) -> InlineKeyboardMarkup:
@@ -396,18 +406,12 @@ def main_menu_keyboard(user_id: int) -> InlineKeyboardMarkup:
     rows = [
         [
             InlineKeyboardButton(
-                text="♟ Shaxmat boshlash",
-                web_app=WebAppInfo(url=build_webapp_url("chess")),
+                text="♟ Shaxmat (alohida)",
+                web_app=WebAppInfo(url=build_webapp_url("/chess", "chess")),
             ),
             InlineKeyboardButton(
-                text="⚫ Shashka boshlash",
-                web_app=WebAppInfo(url=build_webapp_url("checkers")),
-            ),
-        ],
-        [
-            InlineKeyboardButton(
-                text="🤖 Bot bilan o‘ynash (10 daraja)",
-                web_app=WebAppInfo(url=build_webapp_url("chess", screen="bots")),
+                text="⚫ Shashka (alohida)",
+                web_app=WebAppInfo(url=build_webapp_url("/checkers", "checkers")),
             ),
         ],
         [
@@ -453,21 +457,11 @@ async def cmd_start(message: Message):
         name = f"{user.first_name or ''} {user.last_name or ''}".strip() or "O‘yinchi"
         upsert_user(user.id, user.username or "", name)
 
-    payload = ""
-    if message.text and len(message.text.split(maxsplit=1)) > 1:
-        payload = message.text.split(maxsplit=1)[1].strip()
-
-    extra_note = ""
-    if payload.startswith("inv_"):
-        inviter_id = payload.replace("inv_", "", 1)
-        extra_note = f"\n🤝 <b>Do‘st taklifi qabul qilindi</b> (ID: <code>{inviter_id}</code>). O‘yinni hoziroq boshlang!"
-
     text = (
         f"Assalomu alaykum, <b>{name}</b>! 👋\n\n"
-        f"<b>Shaxmat Arena</b> — Telegram ichida <b>Shaxmat</b> va <b>Shashka</b> o‘ynash platformasi.{extra_note}\n\n"
-        f"• <b>Onlayn o‘ynash:</b> Jonli raqiblar va tezkor vizovlar\n"
-        f"• <b>Bot bilan o‘ynash:</b> Boshlang‘ichdan Jahon Chempionigacha 10 pog‘ona\n"
-        f"• <b>FIDE reyting:</b> Boshlang‘ich 1500 ELO va unvonlar"
+        f"<b>Shaxmat Arena</b> — <b>Shaxmat</b> va <b>Shashka</b> alohida ochiladigan platforma.\n\n"
+        f"• Boshlang‘ich ball: <b>1500 ELO</b>\n"
+        f"• Har <b>30 ta</b> jonli g‘alaba = <b>+1 Toj (👑)</b>"
     )
 
     if bot_instance:
@@ -476,7 +470,7 @@ async def cmd_start(message: Message):
                 chat_id=message.chat.id,
                 menu_button=MenuButtonWebApp(
                     text="O‘ynash",
-                    web_app=WebAppInfo(url=build_webapp_url("chess")),
+                    web_app=WebAppInfo(url=build_webapp_url("/chess", "chess")),
                 ),
             )
         except Exception:
@@ -489,23 +483,15 @@ async def cmd_start(message: Message):
 async def on_daily_bonus(callback: CallbackQuery):
     user_id = callback.from_user.id
     if not await is_channel_member(user_id):
-        await callback.answer(
-            "Avval kanalga obuna bo‘ling, keyin bonusni oling!",
-            show_alert=True,
-        )
+        await callback.answer("Avval kanalga obuna bo‘ling!", show_alert=True)
         return
-
     today_key = time.strftime("%Y-%m-%d", time.gmtime())
     if daily_bonus_claims.get(user_id) == today_key:
-        await callback.answer("Bugungi kunlik bonusni allaqachon olgansiz! Ertaga yana keling.", show_alert=True)
+        await callback.answer("Bugungi bonusni allaqachon olgansiz!", show_alert=True)
         return
-
     daily_bonus_claims[user_id] = today_key
     total_points = add_bonus_points(user_id, 50)
-    await callback.answer(
-        f"🎁 +50 bonus ball qo‘shildi! Jami ballaringiz: {total_points}",
-        show_alert=True,
-    )
+    await callback.answer(f"🎁 +50 bonus ball qo‘shildi! Jami: {total_points}", show_alert=True)
 
 
 async def start_bot_polling():
@@ -514,10 +500,7 @@ async def start_bot_polling():
         print("⚠️ BOT_TOKEN topilmadi, Telegram bot ishga tushmadi.")
         return
 
-    bot_instance = Bot(
-        token=BOT_TOKEN,
-        default=DefaultBotProperties(parse_mode=ParseMode.HTML),
-    )
+    bot_instance = Bot(token=BOT_TOKEN, default=DefaultBotProperties(parse_mode=ParseMode.HTML))
     dp_instance = Dispatcher()
     dp_instance.include_router(bot_router)
 
@@ -534,9 +517,6 @@ async def start_bot_polling():
     )
 
 
-# =========================================================
-# 5. FASTAPI ILOVASI VA LIFESPAN
-# =========================================================
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     global polling_task
@@ -569,7 +549,23 @@ app.add_middleware(
 async def serve_index():
     if INDEX_HTML_PATH.exists():
         return FileResponse(INDEX_HTML_PATH)
-    return HTMLResponse("<h1>ShaxmatArena ishlamoqda</h1><p>frontend/index.html topilmadi.</p>")
+    if CHESS_HTML_PATH.exists():
+        return FileResponse(CHESS_HTML_PATH)
+    return HTMLResponse("<h1>ShaxmatArena ishlamoqda</h1>")
+
+
+@app.get("/chess")
+async def serve_chess():
+    if CHESS_HTML_PATH.exists():
+        return FileResponse(CHESS_HTML_PATH)
+    return HTMLResponse("<h1>chess.html topilmadi</h1>", status_code=404)
+
+
+@app.get("/checkers")
+async def serve_checkers():
+    if CHECKERS_HTML_PATH.exists():
+        return FileResponse(CHECKERS_HTML_PATH)
+    return HTMLResponse("<h1>checkers.html topilmadi</h1>", status_code=404)
 
 
 @app.post("/api/auth")
@@ -599,14 +595,21 @@ async def api_presence(request: Request):
     active_match = matches.get(active_id) if active_id else None
     current_status = "in_game" if (active_match and active_match["status"] == "active") else "online"
 
+    chess_elo = int(db_user.get("chess_elo", db_user.get("elo", 1500)))
+    checkers_elo = int(db_user.get("checkers_elo", db_user.get("elo", 1500)))
+    live_wins = int(db_user.get("live_human_wins", 0))
+
     now = time.time()
     me = {
         "user_id": user_id,
         "name": name,
         "username": username,
-        "chess_elo": int(db_user.get("elo", 1500)),
-        "checkers_elo": int(db_user.get("elo", 1500)),
+        "elo": chess_elo if mode == "chess" else checkers_elo,
+        "chess_elo": chess_elo,
+        "checkers_elo": checkers_elo,
         "title": db_user.get("title", "Yangi"),
+        "live_human_wins": live_wins,
+        "crown_level": live_wins // 30,
         "bonus_points": int(db_user.get("bonus_points", 0)),
         "mode": mode,
         "status": current_status,
@@ -616,7 +619,7 @@ async def api_presence(request: Request):
 
     online_players = []
     for uid, u in presence_users.items():
-        if uid == user_id:
+        if uid == user_id or u.get("mode") != mode:
             continue
         online_players.append({
             "user_id": u["user_id"],
@@ -724,46 +727,17 @@ async def api_quick_match(request: Request):
     return JSONResponse({"matched": False})
 
 
-@app.post("/api/match/move")
-async def api_match_move(request: Request):
-    data = await request.json()
-    match_id = data.get("match_id")
-    match = matches.get(match_id)
-    if not match or match["status"] != "active":
-        return JSONResponse({"ok": False})
-    match["moves"].append({
-        "user_id": data.get("user_id"),
-        "move": data.get("move_label"),
-        "ts": time.time(),
-    })
-    return JSONResponse({"ok": True})
-
-
-@app.post("/api/match/resign")
-async def api_match_resign(request: Request):
-    data = await request.json()
-    match_id = data.get("match_id")
-    match = matches.get(match_id)
-    if not match:
-        return JSONResponse({"ok": False})
-    match["status"] = "finished"
-    for uid in (match["white_id"], match["black_id"]):
-        if user_active_match.get(uid) == match["id"]:
-            user_active_match.pop(uid, None)
-        if uid in presence_users:
-            presence_users[uid]["status"] = "online"
-    return JSONResponse({"ok": True})
-
-
 @app.post("/api/result")
 async def api_result(request: Request):
     data = await request.json()
     user_id = int(data.get("user_id", 0))
     outcome = data.get("outcome", "draw")
     opp_elo = int(data.get("opp_elo", 1500))
+    mode = data.get("mode", "chess")
+    is_live_human = bool(data.get("is_live_human", False))
     if not user_id:
         return JSONResponse({"error": "user_id majburiy"}, status_code=400)
-    updated = apply_match_result(user_id, outcome, opp_elo)
+    updated = apply_match_result(user_id, outcome, opp_elo, mode=mode, is_live_human=is_live_human)
     return JSONResponse(updated)
 
 
@@ -777,19 +751,16 @@ async def api_leaderboard():
 async def websocket_endpoint(websocket: WebSocket, user_id: int):
     await websocket.accept()
     connected_sockets[user_id] = websocket
-
     try:
         while True:
             raw = await websocket.receive_text()
             msg = json.loads(raw)
             msg_type = msg.get("type")
-
             if msg_type == "find_match":
                 tc = msg.get("time_control", "3+0")
                 name = msg.get("name", "O'yinchi")
                 elo = int(msg.get("elo", 1500))
                 cleanup_player_queue(user_id)
-
                 opponent = waiting_queue.get(tc)
                 if opponent and opponent.get("user_id") != user_id:
                     del waiting_queue[tc]
@@ -798,67 +769,27 @@ async def websocket_endpoint(websocket: WebSocket, user_id: int):
                     rooms[room_id] = {"w": opp_id, "b": user_id, "tc": tc}
                     user_to_room[opp_id] = room_id
                     user_to_room[user_id] = room_id
-
-                    await safe_send(
-                        connected_sockets.get(opp_id),
-                        {
-                            "type": "matched",
-                            "room_id": room_id,
-                            "color": "w",
-                            "time_control": tc,
-                            "opponent_name": name,
-                            "opponent_elo": elo,
-                        },
-                    )
-                    await safe_send(
-                        websocket,
-                        {
-                            "type": "matched",
-                            "room_id": room_id,
-                            "color": "b",
-                            "time_control": tc,
-                            "opponent_name": opponent.get("name", "Jonli raqib"),
-                            "opponent_elo": opponent.get("elo", 1500),
-                        },
-                    )
+                    await safe_send(connected_sockets.get(opp_id), {"type": "matched", "room_id": room_id, "color": "w", "time_control": tc, "opponent_name": name, "opponent_elo": elo})
+                    await safe_send(websocket, {"type": "matched", "room_id": room_id, "color": "b", "time_control": tc, "opponent_name": opponent.get("name", "Jonli raqib"), "opponent_elo": opponent.get("elo", 1500)})
                 else:
-                    waiting_queue[tc] = {
-                        "user_id": user_id,
-                        "name": name,
-                        "elo": elo,
-                    }
-
+                    waiting_queue[tc] = {"user_id": user_id, "name": name, "elo": elo}
             elif msg_type == "cancel_match":
                 cleanup_player_queue(user_id)
-
             elif msg_type == "move":
                 room_id = msg.get("room_id") or user_to_room.get(user_id)
                 room = rooms.get(room_id)
                 if room:
                     opp_id = room["b"] if room["w"] == user_id else room["w"]
-                    await safe_send(
-                        connected_sockets.get(opp_id),
-                        {
-                            "type": "move",
-                            "room_id": room_id,
-                            "move": msg.get("move"),
-                            "fen": msg.get("fen"),
-                        },
-                    )
-
+                    await safe_send(connected_sockets.get(opp_id), {"type": "move", "room_id": room_id, "move": msg.get("move"), "fen": msg.get("fen")})
             elif msg_type == "resign":
                 room_id = msg.get("room_id") or user_to_room.get(user_id)
                 room = rooms.get(room_id)
                 if room:
                     opp_id = room["b"] if room["w"] == user_id else room["w"]
-                    await safe_send(
-                        connected_sockets.get(opp_id),
-                        {"type": "opponent_left", "room_id": room_id},
-                    )
+                    await safe_send(connected_sockets.get(opp_id), {"type": "opponent_left", "room_id": room_id})
                     rooms.pop(room_id, None)
                     user_to_room.pop(room["w"], None)
                     user_to_room.pop(room["b"], None)
-
             elif msg_type == "chat":
                 sender = msg.get("sender", "O'yinchi")
                 text = (msg.get("text") or "").strip()
@@ -866,11 +797,7 @@ async def websocket_endpoint(websocket: WebSocket, user_id: int):
                 room = rooms.get(room_id) if room_id else None
                 if text and room:
                     opp_id = room["b"] if room["w"] == user_id else room["w"]
-                    await safe_send(
-                        connected_sockets.get(opp_id),
-                        {"type": "chat", "room_id": room_id, "sender": sender, "text": text},
-                    )
-
+                    await safe_send(connected_sockets.get(opp_id), {"type": "chat", "room_id": room_id, "sender": sender, "text": text})
     except WebSocketDisconnect:
         pass
     finally:
@@ -881,7 +808,4 @@ async def websocket_endpoint(websocket: WebSocket, user_id: int):
             room = rooms.pop(room_id)
             opp_id = room["b"] if room["w"] == user_id else room["w"]
             user_to_room.pop(opp_id, None)
-            await safe_send(
-                connected_sockets.get(opp_id),
-                {"type": "opponent_left", "room_id": room_id},
-            )
+            await safe_send(connected_sockets.get(opp_id), {"type": "opponent_left", "room_id": room_id})
