@@ -110,6 +110,7 @@ def init_db():
                     );
                     """
                 )
+                cur.execute("ALTER TABLE users ADD COLUMN IF NOT EXISTS title VARCHAR(50) NOT NULL DEFAULT 'Yangi';")
                 cur.execute("ALTER TABLE users ADD COLUMN IF NOT EXISTS chess_elo INTEGER NOT NULL DEFAULT 1500;")
                 cur.execute("ALTER TABLE users ADD COLUMN IF NOT EXISTS checkers_elo INTEGER NOT NULL DEFAULT 1500;")
                 cur.execute("ALTER TABLE users ADD COLUMN IF NOT EXISTS live_human_wins INTEGER NOT NULL DEFAULT 0;")
@@ -237,7 +238,11 @@ def apply_match_result(
     is_live_human: bool = False,
 ) -> dict:
     user = upsert_user(user_id)
-    base_elo = int(user.get("chess_elo", user.get("elo", 1500))) if mode == "chess" else int(user.get("checkers_elo", user.get("elo", 1500)))
+    base_elo = (
+        int(user.get("chess_elo", user.get("elo", 1500)))
+        if mode == "chess"
+        else int(user.get("checkers_elo", user.get("elo", 1500)))
+    )
     new_mode_elo = calculate_fide_elo(base_elo, int(opp_elo), outcome)
 
     chess_val = new_mode_elo if mode == "chess" else int(user.get("chess_elo", 1500))
@@ -547,10 +552,10 @@ app.add_middleware(
 
 @app.get("/")
 async def serve_index():
-    if INDEX_HTML_PATH.exists():
-        return FileResponse(INDEX_HTML_PATH)
     if CHESS_HTML_PATH.exists():
         return FileResponse(CHESS_HTML_PATH)
+    if INDEX_HTML_PATH.exists():
+        return FileResponse(INDEX_HTML_PATH)
     return HTMLResponse("<h1>ShaxmatArena ishlamoqda</h1>")
 
 
@@ -566,6 +571,22 @@ async def serve_checkers():
     if CHECKERS_HTML_PATH.exists():
         return FileResponse(CHECKERS_HTML_PATH)
     return HTMLResponse("<h1>checkers.html topilmadi</h1>", status_code=404)
+
+
+@app.get("/style.css")
+async def serve_style_css():
+    css_path = FRONTEND_DIR / "style.css"
+    if css_path.exists():
+        return FileResponse(css_path, media_type="text/css")
+    return HTMLResponse("/* style.css topilmadi */", status_code=404)
+
+
+@app.get("/app.js")
+async def serve_app_js():
+    js_path = FRONTEND_DIR / "app.js"
+    if js_path.exists():
+        return FileResponse(js_path, media_type="application/javascript")
+    return HTMLResponse("// app.js topilmadi", status_code=404)
 
 
 @app.post("/api/auth")
