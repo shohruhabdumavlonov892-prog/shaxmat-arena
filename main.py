@@ -8,7 +8,7 @@ from pathlib import Path
 from typing import Dict, Optional
 
 import asyncpg
-from aiogram import Bot, Dispatcher, F, Router, types
+from aiogram import Bot, Dispatcher, F, Router
 from aiogram.filters import Command, CommandStart
 from aiogram.types import (
     CallbackQuery,
@@ -32,6 +32,7 @@ BOT_TOKEN = os.getenv("BOT_TOKEN", "")
 DATABASE_URL = os.getenv("DATABASE_URL", "")
 MINI_APP_URL = os.getenv("MINI_APP_URL", "https://shaxmat-arena.onrender.com")
 ADMIN_ID = int(os.getenv("ADMIN_ID", "9270821723"))
+PAY_CARD = os.getenv("PAY_CARD", "4916990317052899")
 
 BASE_DIR = Path(__file__).resolve().parent
 FRONTEND_DIR = BASE_DIR / "frontend"
@@ -332,6 +333,11 @@ async def create_match_record(white_id: int, black_id: int, minutes: int = 5) ->
     if db_pool:
         async with db_pool.acquire() as conn:
             await conn.execute(
+                "UPDATE matches SET status = 'finished', updated_at = NOW() WHERE (white_id IN ($1, $2) OR black_id IN ($1, $2)) AND status = 'active';",
+                white_id,
+                black_id,
+            )
+            await conn.execute(
                 """
                 INSERT INTO matches (id, white_id, black_id, minutes, moves_json, chat_json, status, updated_at)
                 VALUES ($1, $2, $3, $4, '[]', '[]', 'active', NOW());
@@ -342,6 +348,11 @@ async def create_match_record(white_id: int, black_id: int, minutes: int = 5) ->
                 minutes,
             )
     else:
+        for m in mem_matches.values():
+            if m.get("status") == "active" and (
+                m.get("white_id") in (white_id, black_id) or m.get("black_id") in (white_id, black_id)
+            ):
+                m["status"] = "finished"
         mem_matches[match_id] = match_obj
 
     return match_obj
@@ -775,6 +786,7 @@ async def api_presence(req: PresenceReq):
     return {
         "ok": True,
         "me": me,
+        "pay_card": PAY_CARD,
         "online_players": online_players,
         "incoming_challenges": incoming_challenges,
         "active_match": active_match,
@@ -930,10 +942,10 @@ async def api_payment_request(req: PaymentReq):
     me = await upsert_user(req.user_id, full_name=req.user_name)
     if req.kind == "prem" and req.code in PREMIUM_PLANS:
         plan = PREMIUM_PLANS[req.code]
-        desc = f"👑 VIP Premium ({plan['days']} kun + {plan['bonus_coins']} 🪙) — {plan['uzs']} / {plan['stars']} ⭐"
+        desc = f"👑 VIP Premium ({plan['days']} kun + {plan['bonus_coins']} 🪙) — {plan['uzs']}"
     elif req.kind == "coins" and req.code in COIN_PACKAGES:
         pkg = COIN_PACKAGES[req.code]
-        desc = f"🪙 Tanga paketi ({pkg['coins']} 🪙) — {pkg['uzs']} / {pkg['stars']} ⭐"
+        desc = f"🪙 Tanga paketi ({pkg['coins']} 🪙) — {pkg['uzs']}"
     else:
         raise HTTPException(status_code=400, detail="Noto‘g‘ri paket")
 
@@ -946,14 +958,17 @@ async def api_payment_request(req: PaymentReq):
         try:
             await bot.send_message(
                 ADMIN_ID,
-                f"💳 <b>Yangi so‘rov</b>\nO‘yinchi: <b>{me['name']}</b> (<code>{req.user_id}</code>)\nPaket: <b>{desc}</b>",
+                f"💳 <b>Yangi to‘lov so‘rovi</b>\n"
+                f"Karta: <code>{PAY_CARD}</code>\n"
+                f"O‘yinchi: <b>{me['name']}</b> (<code>{req.user_id}</code>)\n"
+                f"Paket: <b>{desc}</b>",
                 reply_markup=kb,
                 parse_mode="HTML",
             )
         except Exception as exc:
             logger.error("Adminga xabar yuborilmadi: %s", exc)
 
-    return {"ok": True, "message": "So‘rov yuborildi. Tasdiqlangach hisobingiz yangilanadi."}
+    return {"ok": True, "card": PAY_CARD, "message": "So‘rov yuborildi. Tasdiqlangach hisobingiz yangilanadi."}
 
 
 @app.post("/api/admin/grant")
@@ -988,6 +1003,11 @@ async def api_challenge_send(req: ChallengeSendReq):
     if db_pool:
         async with db_pool.acquire() as conn:
             await conn.execute(
+                "UPDATE challenges SET status = 'expired' WHERE from_id = $1 AND to_id = $2 AND status = 'pending';",
+                req.from_id,
+                req.to_id,
+            )
+            await conn.execute(
                 "INSERT INTO challenges (id, from_id, to_id, minutes, status) VALUES ($1, $2, $3, $4, 'pending');",
                 ch_id,
                 req.from_id,
@@ -995,6 +1015,9 @@ async def api_challenge_send(req: ChallengeSendReq):
                 req.minutes,
             )
     else:
+        for old_ch in mem_challenges.values():
+            if old_ch.get("from_id") == req.from_id and old_ch.get("to_id") == req.to_id and old_ch.get("status") == "pending":
+                old_ch["status"] = "expired"
         mem_challenges[ch_id] = item
     return {"ok": True, "challenge_id": ch_id}
 
@@ -1011,6 +1034,8 @@ async def api_challenge_respond(req: ChallengeRespondReq):
                     raise HTTPException(status_code=404, detail="Taklif topilmadi")
                 if int(row["to_id"]) != req.user_id:
                     raise HTTPException(status_code=403, detail="Ruxsat yo‘q")
+                if row["status"] != "pending":
+                    return {"ok": True, "status": row["status"], "match": None}
                 if req.action == "decline":
                     await conn.execute("UPDATE challenges SET status = 'declined' WHERE id = $1", req.challenge_id)
                     return {"ok": True, "status": "declined"}
@@ -1025,11 +1050,14 @@ async def api_challenge_respond(req: ChallengeRespondReq):
     ch = mem_challenges.get(req.challenge_id)
     if not ch:
         raise HTTPException(status_code=404, detail="Taklif topilmadi")
+    if ch.get("status") != "pending":
+        return {"ok": True, "status": ch.get("status"), "match": None}
     if req.action == "decline":
         ch["status"] = "declined"
         return {"ok": True, "status": "declined"}
     match = await create_match_record(ch["from_id"], ch["to_id"], ch["minutes"])
     ch["status"] = "accepted"
+    ch["match_id"] = match["id"]
     return {"ok": True, "status": "accepted", "match": match}
 
 
@@ -1133,9 +1161,11 @@ async def api_match_chat(req: ChatMsgReq):
     if db_pool:
         async with db_pool.acquire() as conn:
             async with conn.transaction():
-                row = await conn.fetchrow("SELECT id, chat_json FROM matches WHERE id = $1 FOR UPDATE", req.match_id)
+                row = await conn.fetchrow("SELECT id, status, chat_json FROM matches WHERE id = $1 FOR UPDATE", req.match_id)
                 if not row:
                     raise HTTPException(status_code=404, detail="Match topilmadi")
+                if row["status"] != "active":
+                    return {"ok": True, "chat": []}
                 chat = json.loads(row["chat_json"] or "[]")
                 if not sender["is_premium"] and req.kind == "text":
                     prior_texts = [x for x in chat if int(x.get("user_id") or 0) == int(req.user_id) and x.get("kind") == "text"]
@@ -1148,6 +1178,8 @@ async def api_match_chat(req: ChatMsgReq):
     m = mem_matches.get(req.match_id)
     if not m:
         raise HTTPException(status_code=404, detail="Match topilmadi")
+    if m.get("status") != "active":
+        return {"ok": True, "chat": []}
     if not sender["is_premium"] and req.kind == "text":
         prior_texts = [x for x in m["chat"] if int(x.get("user_id") or 0) == int(req.user_id) and x.get("kind") == "text"]
         if len(prior_texts) >= 2:
