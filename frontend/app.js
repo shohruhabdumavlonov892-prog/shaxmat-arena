@@ -576,7 +576,6 @@
     return pool[Math.floor(Math.random() * pool.length)].item;
   }
 
-  /* Donalar: faqat aniq oq (#ffffff) va qora (#111827), har biri bitta yaxlit path bilan */
   function pieceSvg(code) {
     const type = code[1];
     const cls = code[0] === "w" ? "piece-white" : "piece-black";
@@ -1201,7 +1200,7 @@
       }
       onlinePlayers = d.online_players || [];
       incomingChallenges = d.incoming_challenges || [];
-      if (d.active_match && (!activeMatch || activeMatch.id !== d.active_match.id)) {
+      if (!activeBot && d.active_match && (!activeMatch || activeMatch.id !== d.active_match.id)) {
         attachMatch(d.active_match);
       } else {
         renderAllUI();
