@@ -204,10 +204,11 @@ body {
 
 .board-wrap {
   background: #ffffff;
-  border-radius: 18px;
-  padding: 8px;
+  border-radius: 14px;
+  padding: 6px;
   margin-bottom: 10px;
-  box-shadow: 0 6px 18px rgba(15, 23, 42, 0.08);
+  border: 1px solid #cbd5e1;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.06);
 }
 
 .board {
@@ -215,8 +216,9 @@ body {
   grid-template-columns: repeat(8, 1fr);
   width: 100%;
   aspect-ratio: 1 / 1;
-  border-radius: 12px;
+  border-radius: 6px;
   overflow: hidden;
+  border: 1px solid #8c6239;
 }
 
 .sq {
