@@ -53,7 +53,7 @@ mem_matches: Dict[str, dict] = {}
 admin_pending: Dict[int, str] = {}
 
 SHOP_ITEMS = {
-    "board_wood": {"title": "Yog‘och Doska", "price": 100, "kind": "board"},
+    "board_wood": {"title": "Oddiy Klassik Doska", "price": 100, "kind": "board"},
     "board_emerald": {"title": "Zumrad Doska", "price": 100, "kind": "board"},
     "board_royal": {"title": "Qirollik Tungi Doska", "price": 100, "kind": "board"},
     "pieces_gold": {"title": "Oltin Dona Uslubi", "price": 100, "kind": "pieces"},
@@ -377,7 +377,6 @@ async def fetch_match_record(match_id: str) -> Optional[dict]:
     return mem_matches.get(match_id)
 
 
-# --- Telegram Bot (aiogram) ---
 def start_menu_keyboard() -> InlineKeyboardMarkup:
     return InlineKeyboardMarkup(
         inline_keyboard=[
