@@ -6,7 +6,7 @@
 body {
   margin: 0;
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-  background: #f1f5f9;
+  background: #eef2f7;
   color: #0f172a;
   padding-bottom: 82px;
 }
@@ -27,10 +27,10 @@ body {
 
 .card {
   background: #ffffff;
-  border-radius: 16px;
+  border-radius: 18px;
   padding: 14px;
   margin-bottom: 12px;
-  box-shadow: 0 3px 12px rgba(15, 23, 42, 0.05);
+  box-shadow: 0 4px 16px rgba(15, 23, 42, 0.06);
 }
 
 .section-header {
@@ -87,20 +87,20 @@ body {
 .profile-banner {
   background: linear-gradient(135deg, #5b21b6, #7e22ce, #2563eb);
   color: #ffffff;
-  border-radius: 20px;
+  border-radius: 22px;
   padding: 20px 14px;
   text-align: center;
   margin-bottom: 12px;
-  box-shadow: 0 10px 24px rgba(91, 33, 182, 0.22);
+  box-shadow: 0 10px 24px rgba(91, 33, 182, 0.25);
 }
 
 .avatar-circle {
-  width: 76px;
-  height: 76px;
+  width: 78px;
+  height: 78px;
   border-radius: 50%;
   margin: 0 auto 10px;
   background: rgba(255, 255, 255, 0.2);
-  border: 3px solid rgba(255, 255, 255, 0.75);
+  border: 3px solid rgba(255, 255, 255, 0.7);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -149,10 +149,10 @@ body {
 .random-game-card {
   background: linear-gradient(135deg, #1d4ed8, #2563eb, #4f46e5);
   color: #ffffff;
-  border-radius: 18px;
-  padding: 15px;
+  border-radius: 20px;
+  padding: 16px;
   margin-bottom: 12px;
-  box-shadow: 0 8px 20px rgba(37, 99, 235, 0.22);
+  box-shadow: 0 8px 20px rgba(37, 99, 235, 0.25);
 }
 
 .btn {
@@ -202,13 +202,14 @@ body {
   border-bottom: none;
 }
 
-/* 3-rasmdagidek toza ko'k-bej shaxmat doskasi */
+/* Kataklar o'zgarmasin — shu o'lcham va ko'rinishda qoladi */
 .board-wrap {
   background: #ffffff;
-  border-radius: 12px;
-  padding: 4px;
+  border-radius: 14px;
+  padding: 6px;
   margin-bottom: 10px;
-  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.08);
+  border: 1px solid #cbd5e1;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.06);
 }
 
 .board {
@@ -216,7 +217,7 @@ body {
   grid-template-columns: repeat(8, 1fr);
   width: 100%;
   aspect-ratio: 1 / 1;
-  border-radius: 4px;
+  border-radius: 6px;
   overflow: hidden;
 }
 
@@ -230,27 +231,11 @@ body {
 }
 
 .sq.light {
-  background: #dee3e6;
+  background: #f0f7f2;
 }
 
 .sq.dark {
-  background: #8ca2ad;
-}
-
-.board.theme-board_emerald .sq.light {
-  background: #ecfdf5;
-}
-
-.board.theme-board_emerald .sq.dark {
-  background: #059669;
-}
-
-.board.theme-board_royal .sq.light {
-  background: #334155;
-}
-
-.board.theme-board_royal .sq.dark {
-  background: #0f172a;
+  background: #0d9466;
 }
 
 .sq.selected {
@@ -258,15 +243,7 @@ body {
 }
 
 .sq.last-move {
-  background: #8fb86e !important;
-}
-
-.sq.last-move.light {
-  background: #b8d989 !important;
-}
-
-.board.effect-effect_trail .sq.last-move {
-  box-shadow: inset 0 0 0 999px rgba(56, 189, 248, 0.35);
+  box-shadow: inset 0 0 0 999px rgba(250, 204, 21, 0.35);
 }
 
 .sq.in-check-king {
@@ -274,53 +251,22 @@ body {
   box-shadow: inset 0 0 0 3px #991b1b;
 }
 
-.sq-coord-rank {
-  position: absolute;
-  top: 2px;
-  right: 3px;
-  font-size: 9px;
-  font-weight: 800;
-  line-height: 1;
-  pointer-events: none;
-  opacity: 0.78;
-}
-
-.sq-coord-file {
-  position: absolute;
-  bottom: 2px;
-  left: 3px;
-  font-size: 9px;
-  font-weight: 800;
-  line-height: 1;
-  pointer-events: none;
-  opacity: 0.78;
-}
-
-.sq.light .sq-coord-rank,
-.sq.light .sq-coord-file {
-  color: #6f8591;
-}
-
-.sq.dark .sq-coord-rank,
-.sq.dark .sq-coord-file {
-  color: #e2e8f0;
-}
-
 .sq.hint::after {
   content: "";
   width: 28%;
   height: 28%;
   border-radius: 50%;
-  background: rgba(16, 185, 129, 0.78);
+  background: rgba(16, 185, 129, 0.82);
 }
 
 .sq.capture-hint {
   box-shadow: inset 0 0 0 3px #ef4444;
 }
 
+/* Donalar katta va faqat aniq oq va qora */
 .chess-piece {
-  width: 86%;
-  height: 86%;
+  width: 92%;
+  height: 92%;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -330,57 +276,23 @@ body {
 .chess-piece svg {
   width: 100%;
   height: 100%;
-  filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.16));
+  display: block;
 }
 
 .piece-white {
   fill: #ffffff;
   stroke: #111827;
-  stroke-width: 1.7;
+  stroke-width: 2.2;
   stroke-linejoin: round;
   stroke-linecap: round;
 }
 
 .piece-black {
-  fill: #18181b;
-  stroke: #18181b;
-  stroke-width: 1.5;
+  fill: #111827;
+  stroke: #111827;
+  stroke-width: 2;
   stroke-linejoin: round;
   stroke-linecap: round;
-}
-
-.piece-white-line {
-  stroke: #111827;
-  stroke-width: 1.5;
-  fill: none;
-  stroke-linecap: round;
-}
-
-.piece-black-line {
-  stroke: #f8fafc;
-  stroke-width: 1.4;
-  fill: none;
-  stroke-linecap: round;
-}
-
-.board.pieces-pieces_gold .piece-white {
-  fill: #fef08a;
-  stroke: #92400e;
-}
-
-.board.pieces-pieces_gold .piece-black {
-  fill: #78350f;
-  stroke: #451a03;
-}
-
-.board.pieces-pieces_neon .piece-white {
-  fill: #a5f3fc;
-  stroke: #0284c7;
-}
-
-.board.pieces-pieces_neon .piece-black {
-  fill: #312e81;
-  stroke: #818cf8;
 }
 
 .actions-4 {
