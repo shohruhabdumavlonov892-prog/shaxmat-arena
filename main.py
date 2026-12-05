@@ -53,11 +53,11 @@ mem_matches: Dict[str, dict] = {}
 admin_pending: Dict[int, str] = {}
 
 SHOP_ITEMS = {
-    "board_wood": {"title": "3-Rasm Ko‘k-Bej Doska", "price": 100, "kind": "board"},
+    "board_wood": {"title": "Klassik Doska", "price": 100, "kind": "board"},
     "board_emerald": {"title": "Zumrad Doska", "price": 100, "kind": "board"},
     "board_royal": {"title": "Qirollik Tungi Doska", "price": 100, "kind": "board"},
-    "pieces_gold": {"title": "Oltin Dona Uslubi", "price": 100, "kind": "pieces"},
-    "pieces_neon": {"title": "Neon Dona Uslubi", "price": 100, "kind": "pieces"},
+    "pieces_gold": {"title": "Maxsus Oq-Qora Uslub", "price": 100, "kind": "pieces"},
+    "pieces_neon": {"title": "Turnir Oq-Qora Uslub", "price": 100, "kind": "pieces"},
     "effect_trail": {"title": "Yorqin Yurish Izi", "price": 100, "kind": "effect"},
     "stickers_pack": {"title": "VIP Shaxmat Stikerlari", "price": 100, "kind": "stickers"},
     "tourney_pass": {"title": "Haftalik Jang Chiptasi", "price": 100, "kind": "pass"},
@@ -678,6 +678,7 @@ class ChatMsgReq(BaseModel):
 
 class ResultReq(BaseModel):
     user_id: int
+    match_id: Optional[str] = None
     outcome: str
     opp_elo: int = 1500
     is_online_match: bool = False
@@ -698,7 +699,7 @@ async def serve_app_js():
 
 @app.get("/style.css")
 async def serve_style_css():
-    return FileResponse(str(FRONTEND_DIR / "style.css"), media_type="text/css")
+    return FileResponse(str(FRONTEND_DIR / "style.css"), media_type="application/css")
 
 
 @app.post("/api/presence")
@@ -1093,9 +1094,11 @@ async def api_match_move(req: MoveReq):
     if db_pool:
         async with db_pool.acquire() as conn:
             async with conn.transaction():
-                row = await conn.fetchrow("SELECT id, moves_json FROM matches WHERE id = $1 FOR UPDATE", req.match_id)
+                row = await conn.fetchrow("SELECT id, status, moves_json FROM matches WHERE id = $1 FOR UPDATE", req.match_id)
                 if not row:
                     raise HTTPException(status_code=404, detail="Match topilmadi")
+                if row["status"] != "active":
+                    return {"ok": True, "moves": json.loads(row["moves_json"] or "[]")}
                 moves = json.loads(row["moves_json"] or "[]")
                 moves.append(move_obj)
                 await conn.execute("UPDATE matches SET moves_json = $1, updated_at = NOW() WHERE id = $2", json.dumps(moves), req.match_id)
@@ -1104,6 +1107,8 @@ async def api_match_move(req: MoveReq):
     m = mem_matches.get(req.match_id)
     if not m:
         raise HTTPException(status_code=404, detail="Match topilmadi")
+    if m.get("status") != "active":
+        return {"ok": True, "moves": m["moves"]}
     m["moves"].append(move_obj)
     return {"ok": True, "moves": m["moves"]}
 
@@ -1159,6 +1164,16 @@ async def api_result(req: ResultReq):
     if db_pool:
         async with db_pool.acquire() as conn:
             async with conn.transaction():
+                if req.match_id:
+                    await conn.execute(
+                        "UPDATE matches SET status = 'finished', updated_at = NOW() WHERE id = $1;",
+                        str(req.match_id),
+                    )
+                await conn.execute(
+                    "UPDATE matches SET status = 'finished', updated_at = NOW() WHERE (white_id = $1 OR black_id = $1) AND status = 'active';",
+                    req.user_id,
+                )
+
                 row = await conn.fetchrow("SELECT * FROM users WHERE telegram_id = $1 FOR UPDATE", req.user_id)
                 if not row:
                     await upsert_user(req.user_id)
@@ -1209,6 +1224,12 @@ async def api_result(req: ResultReq):
                     req.user_id,
                 )
                 return {"ok": True, "me": serialize_user(dict(updated))}
+
+    if req.match_id and str(req.match_id) in mem_matches:
+        mem_matches[str(req.match_id)]["status"] = "finished"
+    for m in mem_matches.values():
+        if m.get("status") == "active" and (m.get("white_id") == req.user_id or m.get("black_id") == req.user_id):
+            m["status"] = "finished"
 
     u = mem_users.get(req.user_id)
     if not u:
