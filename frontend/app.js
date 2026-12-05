@@ -41,7 +41,7 @@
   ];
 
   const SHOP_CATALOG = [
-    { key: "board_wood", title: "Yog‘och Doska", kind: "board", price: 100, desc: "Klassik yog‘och shaxmat doskasi" },
+    { key: "board_wood", title: "3-Rasm Ko‘k-Bej Doska", kind: "board", price: 100, desc: "Klassik ko‘k-bej shaxmat doskasi" },
     { key: "board_emerald", title: "Zumrad Doska", kind: "board", price: 100, desc: "Yashil turnir doskasi" },
     { key: "board_royal", title: "Qirollik Tungi Doska", kind: "board", price: 100, desc: "Qorong‘i VIP doska" },
     { key: "pieces_gold", title: "Oltin Dona Uslubi", kind: "pieces", price: 100, desc: "Oltin-jigarrang donalar" },
@@ -372,7 +372,6 @@
     switchTab("tabMenu");
   }
 
-  // --- Shaxmat qoidalari ---
   const inside = (r, c) => r >= 0 && r < 8 && c >= 0 && c < 8;
   const toCoord = (r, c) => `${FILES[c]}${8 - r}`;
 
@@ -579,13 +578,51 @@
 
   function pieceSvg(code) {
     const type = code[1];
-    const cls = code[0] === "w" ? "piece-white" : "piece-black";
-    if (type === "P") return `<svg viewBox="0 0 45 45"><path class="${cls}" d="M22.5 9c-2.2 0-4 1.8-4 4 0 .9.3 1.7.8 2.4C17.3 16.5 16 18.6 16 21c0 2 .9 3.8 2.4 5-3 1.1-7.4 5.6-7.4 13.5h23c0-7.9-4.4-12.4-7.4-13.5 1.5-1.2 2.4-3 2.4-5 0-2.4-1.3-4.5-3.3-5.6.5-.7.8-1.5.8-2.4 0-2.2-1.8-4-4-4z"/></svg>`;
-    if (type === "R") return `<svg viewBox="0 0 45 45"><path class="${cls}" d="M9 39h27v-3H9v3zm3-3v-4h21v4H12zm-1-22V9h4v2h5V9h5v2h5V9h4v5l-3 3H14l-3-3zm3 3h17v12.5H14V17z"/></svg>`;
-    if (type === "N") return `<svg viewBox="0 0 45 45"><path class="${cls}" d="M22 10c10.5 1 16.5 8 16 29H15c0-9 10-6.5 8-21-3.5 2.5-7 6-9 9-2.5 2-2.8 4.3-5 4-1-.9 1.4-3 0-3-1 0 .2 1.2-1 2-1 0-4 1-4-4 0-2 6-12 6-12s1.9-1.9 2-3.5c-.7-1-.5-2-.5-3 1-1 3 2.5 3 2.5h2s.8-2 2.5-3c1 0 1 3 1 3z"/></svg>`;
-    if (type === "B") return `<svg viewBox="0 0 45 45"><path class="${cls}" d="M9 36c3.4-1 10.1.4 13.5-2 3.4 2.4 10.1 1 13.5 2 1.7.5 3 .5 3-.5-1.3-1.4-3-2-3-2-2.5-2.5-2.5-4-2.5-4 5.5-1.5 6-11.5-5-15.5-11 4-10.5 14-5 15.5 0 0-2.5 1.5-2.5 4 0 0-.5.5 0 2z"/><circle class="${cls}" cx="22.5" cy="8" r="2.5"/></svg>`;
-    if (type === "Q") return `<svg viewBox="0 0 45 45"><path class="${cls}" d="M9 26c8.5-1.5 21-1.5 27 0l2.5-12.5L31 25l-.3-14.1-5.2 13.6-3-14.5-3 14.5-5.2-13.6L14 25 6.5 13.5 9 26zm0 0c0 2 1.5 2 2.5 4 1 1.5 1 1 .5 3.5-1.5 1-1.5 2.5-1.5 2.5h24s0-1.5-1.5-2.5c-.5-2.5-.5-2 .5-3.5 1-2 2.5-2 2.5-4-8.5-1.5-18.5-1.5-27 0z"/></svg>`;
-    return `<svg viewBox="0 0 45 45"><path class="${cls}" d="M22.5 11.6V6M20 8h5M22.5 25s4.5-7.5 3-10.5c0 0-1-2.5-3-2.5s-3 2.5-3 2.5c-1.5 3 3 10.5 3 10.5zm-11 12c5.5 3.5 15.5 3.5 21 0v-7s9-4.5 6-10.5c-4-6.5-13.5-3.5-16 4V27v-3.5c-3.5-7.5-13-10.5-16-4-3 6 5 10 5 10v7z"/></svg>`;
+    const isWhite = code[0] === "w";
+    const cls = isWhite ? "piece-white" : "piece-black";
+    const lineCls = isWhite ? "piece-white-line" : "piece-black-line";
+
+    if (type === "P") {
+      return `<svg viewBox="0 0 45 45">
+        <path class="${cls}" d="M22.5 9c-2.2 0-4 1.8-4 4 0 .9.3 1.7.8 2.4C17.3 16.5 16 18.6 16 21c0 2 .9 3.8 2.4 5-3 1.1-7.4 5.6-7.4 13.5h23c0-7.9-4.4-12.4-7.4-13.5 1.5-1.2 2.4-3 2.4-5 0-2.4-1.3-4.5-3.3-5.6.5-.7.8-1.5.8-2.4 0-2.2-1.8-4-4-4z"/>
+      </svg>`;
+    }
+    if (type === "R") {
+      return `<svg viewBox="0 0 45 45">
+        <path class="${cls}" d="M9 39h27v-3H9v3zm3.5-7l1.5-2.5h17l1.5 2.5h-20zm-.5 4v-4h21v4H12zm1-14V9h3v2h5V9h5v2h5V9h3v5l-3 3H16l-3-3zm3 3h13v11.5H16V17z"/>
+        <line class="${lineCls}" x1="14" y1="14" x2="31" y2="14"/>
+      </svg>`;
+    }
+    if (type === "N") {
+      return `<svg viewBox="0 0 45 45">
+        <path class="${cls}" d="M22 10c10.5 1 16.5 8 16 29H15c0-9 10-6.5 8-21-3.5 2.5-7 6-9 9-2.5 2-2.8 4.3-5 4-1-.9 1.4-3 0-3-1 0 .2 1.2-1 2-1 0-4 1-4-4 0-2 6-12 6-12s1.9-1.9 2-3.5c-.7-1-.5-2-.5-3 1-1 3 2.5 3 2.5h2s.8-2 2.5-3c1 0 1 3 1 3z"/>
+        <circle class="${lineCls}" cx="15" cy="15.5" r="1.1"/>
+      </svg>`;
+    }
+    if (type === "B") {
+      return `<svg viewBox="0 0 45 45">
+        <path class="${cls}" d="M9 36c3.4-1 10.1.4 13.5-2 3.4 2.4 10.1 1 13.5 2 1.7.5 3 .5 3-.5-1.3-1.4-3-2-3-2-2.5-2.5-2.5-4-2.5-4 5.5-1.5 6-11.5-5-15.5-11 4-10.5 14-5 15.5 0 0-2.5 1.5-2.5 4 0 0-.5.5 0 2z"/>
+        <circle class="${cls}" cx="22.5" cy="8" r="2.5"/>
+        <path class="${lineCls}" d="M17.5 26h10M15 30h15M22.5 15.5v5M20 18h5"/>
+      </svg>`;
+    }
+    if (type === "Q") {
+      return `<svg viewBox="0 0 45 45">
+        <circle class="${cls}" cx="6" cy="12" r="2"/>
+        <circle class="${cls}" cx="14" cy="9" r="2"/>
+        <circle class="${cls}" cx="22.5" cy="8" r="2"/>
+        <circle class="${cls}" cx="31" cy="9" r="2"/>
+        <circle class="${cls}" cx="39" cy="12" r="2"/>
+        <path class="${cls}" d="M9 26c8.5-1.5 21-1.5 27 0l2.5-12.5L31 25l-.3-14.1-5.2 13.6-3-14.5-3 14.5-5.2-13.6L14 25 6.5 13.5 9 26zm0 0c0 2 1.5 2 2.5 4 1 1.5 1 1 .5 3.5-1.5 1-1.5 2.5-1.5 2.5h24s0-1.5-1.5-2.5c-.5-2.5-.5-2 .5-3.5 1-2 2.5-2 2.5-4-8.5-1.5-18.5-1.5-27 0z"/>
+        <path class="${lineCls}" d="M11.5 30c3.5-1 18.5-1 22 0M12 33.5c4-1 17-1 21 0"/>
+      </svg>`;
+    }
+    return `<svg viewBox="0 0 45 45">
+      <line class="${cls}" x1="22.5" y1="6" x2="22.5" y2="11.5" stroke-width="2.2"/>
+      <line class="${cls}" x1="19.8" y1="8.3" x2="25.2" y2="8.3" stroke-width="2.2"/>
+      <path class="${cls}" d="M22.5 25s4.5-7.5 3-10.5c0 0-1-2.5-3-2.5s-3 2.5-3 2.5c-1.5 3 3 10.5 3 10.5zm-11 12c5.5 3.5 15.5 3.5 21 0v-7s9-4.5 6-10.5c-4-6.5-13.5-3.5-16 4V27v-3.5c-3.5-7.5-13-10.5-16-4-3 6 5 10 5 10v7z"/>
+      <path class="${lineCls}" d="M11.5 30c5.5-3 15.5-3 21 0m-21 3.5c5.5-3 15.5-3 21 0m-21 3.5c5.5-3 15.5-3 21 0"/>
+    </svg>`;
   }
 
   function canMoveNow() {
@@ -729,7 +766,8 @@
 
   function renderBoard() {
     const grid = document.getElementById("chessBoard");
-    grid.className = `board theme-${me.active_board} pieces-${me.active_pieces} effect-${me.active_effect}`;
+    const boardTheme = me.active_board || "board_wood";
+    grid.className = `board theme-${boardTheme} pieces-${me.active_pieces} effect-${me.active_effect}`;
     grid.innerHTML = "";
 
     const snap = snapshots[viewIndex] || { board, turn, lastMove };
@@ -756,6 +794,19 @@
       }
       const t = targets.find(x => x.r === r && x.c === c);
       if (t) sq.classList.add(t.capture ? "capture-hint" : "hint");
+
+      if (c === 7) {
+        const rk = document.createElement("span");
+        rk.className = "sq-coord-rank";
+        rk.textContent = String(8 - r);
+        sq.appendChild(rk);
+      }
+      if (r === 7) {
+        const fl = document.createElement("span");
+        fl.className = "sq-coord-file";
+        fl.textContent = FILES[c];
+        sq.appendChild(fl);
+      }
 
       const p = snap.board[r][c];
       if (p) {
@@ -876,7 +927,6 @@
     document.getElementById("menuCoinsPill").textContent = `${me.coins} 🪙`;
     document.getElementById("secretAdminCard").style.display = me.is_admin ? "block" : "none";
 
-    // Stikerlar: oddiy o'yinchi bossa "Premium oling" chiqadi
     const stRow = document.getElementById("stickerButtonsRow");
     stRow.innerHTML = "";
     STICKERS.forEach(st => {
@@ -1173,7 +1223,15 @@
       });
       if (!r.ok) return;
       const d = await r.json();
-      if (d.me) me = d.me;
+      if (d.me) {
+        me = {
+          ...d.me,
+          active_board:
+            d.me.active_board === "board_emerald" && !d.me.owned_items.includes("board_emerald")
+              ? "board_wood"
+              : d.me.active_board
+        };
+      }
       onlinePlayers = d.online_players || [];
       incomingChallenges = d.incoming_challenges || [];
       if (d.active_match && (!activeMatch || activeMatch.id !== d.active_match.id)) {
@@ -1214,7 +1272,6 @@
     } catch (_) {}
   }
 
-  // --- Tugmalar ---
   document.getElementById("profRegionSelect").addEventListener("change", async e => {
     const r = await fetch(`${API_BASE}/api/profile/update`, {
       method: "POST",
