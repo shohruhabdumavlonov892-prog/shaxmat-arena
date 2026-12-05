@@ -1,7 +1,5 @@
 fastapi
 uvicorn[standard]
-websockets
-python-chess
-python-dotenv
-psycopg2-binary
 aiogram
+asyncpg
+pydantic
