@@ -4,6 +4,8 @@
       ? window.location.origin
       : "https://shaxmat-arena.onrender.com";
 
+  const PAY_CARD = "4916990317052899";
+
   const tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
   if (tg) {
     tg.ready();
@@ -27,1392 +29,1258 @@
     ? [tgUser.first_name, tgUser.last_name].filter(Boolean).join(" ")
     : `O‘yinchi #${myUserId}`;
 
+  const REGIONS = [
+    "Toshkent sh.",
+    "Toshkent vil.",
+    "Samarqand",
+    "Buxoro",
+    "Andijon",
+    "Farg‘ona",
+    "Namangan",
+    "Xorazm",
+    "Qashqadaryo",
+    "Surxondaryo",
+    "Navoiy",
+    "Jizzax",
+    "Sirdaryo",
+    "Qoraqalpog‘iston",
+  ];
+
+  const SHOP_ITEMS = [
+    { key: "board_wood", title: "Klassik Doska", price: 100, kind: "board" },
+    { key: "board_emerald", title: "Zumrad Doska", price: 100, kind: "board" },
+    { key: "board_royal", title: "Qirollik Tungi Doska", price: 100, kind: "board" },
+    { key: "pieces_gold", title: "Maxsus Oq-Qora Uslub", price: 100, kind: "pieces" },
+    { key: "pieces_neon", title: "Turnir Oq-Qora Uslub", price: 100, kind: "pieces" },
+    { key: "effect_trail", title: "Yorqin Yurish Izi", price: 100, kind: "effect" },
+    { key: "stickers_pack", title: "VIP Shaxmat Stikerlari", price: 100, kind: "stickers" },
+    { key: "tourney_pass", title: "Haftalik Jang Chiptasi", price: 100, kind: "pass" },
+  ];
+
+  const COIN_PACKAGES = [
+    { code: "coins_100", coins: 100, uzs: "5 000 so‘m" },
+    { code: "coins_300", coins: 300, uzs: "12 000 so‘m" },
+    { code: "coins_700", coins: 700, uzs: "25 000 so‘m" },
+  ];
+
+  const PREMIUM_PLANS = [
+    { code: "prem_30", title: "30 kunlik VIP", days: 30, bonusCoins: 500, uzs: "19 000 so‘m" },
+    { code: "prem_90", title: "90 kunlik VIP", days: 90, bonusCoins: 1500, uzs: "49 000 so‘m" },
+  ];
+
   const BOT_LEVELS = [
-    { level: 1, name: "1-Bosqich · Qunduz", elo: 850, depth: 1, blunder: 0.35 },
-    { level: 2, name: "2-Bosqich · Shum bola", elo: 980, depth: 1, blunder: 0.25 },
-    { level: 3, name: "3-Bosqich · Anzirat xola", elo: 1120, depth: 2, blunder: 0.16 },
-    { level: 4, name: "4-Bosqich · Klub Ustasi", elo: 1320, depth: 2, blunder: 0.08 },
-    { level: 5, name: "5-Bosqich · Toshkent Blitseri", elo: 1520, depth: 2, blunder: 0.04 },
-    { level: 6, name: "6-Bosqich · Taktik Strateg", elo: 1720, depth: 3, blunder: 0.02 },
-    { level: 7, name: "7-Bosqich · Nodirbek Yakubboev", elo: 1980, depth: 3, blunder: 0.01 },
-    { level: 8, name: "8-Bosqich · Javohir Sindarov", elo: 2180, depth: 3, blunder: 0.005 },
-    { level: 9, name: "9-Bosqich · Nodirbek Abdusattorov", elo: 2380, depth: 3, blunder: 0.0 },
-    { level: 10, name: "10-Bosqich · Jahon Chempioni AI", elo: 2550, depth: 4, blunder: 0.0 }
+    { level: 1, title: "1-Bot: boshlang‘ich", elo: 1200 },
+    { level: 2, title: "2-Bot: hujumchi", elo: 1350 },
+    { level: 3, title: "3-Bot: himoyachi", elo: 1500 },
+    { level: 4, title: "4-Bot: taktik", elo: 1650 },
+    { level: 5, title: "5-Bot: pozitsion", elo: 1800 },
+    { level: 6, title: "6-Bot: gambit ustasi", elo: 1950 },
+    { level: 7, title: "7-Bot: endshpilchi", elo: 2100 },
+    { level: 8, title: "8-Bot: xalqaro", elo: 2250 },
+    { level: 9, title: "9-Bot: grossmeyster", elo: 2400 },
+    { level: 10, title: "10-Bot: Arena Chempioni", elo: 2600 },
   ];
 
-  const SHOP_CATALOG = [
-    { key: "board_wood", title: "Klassik Doska", kind: "board", price: 100, desc: "Yashil-oq shaxmat doskasi" },
-    { key: "board_emerald", title: "Zumrad Doska", kind: "board", price: 100, desc: "Yashil turnir doskasi" },
-    { key: "board_royal", title: "Qirollik Tungi Doska", kind: "board", price: 100, desc: "Qorong‘i VIP doska" },
-    { key: "pieces_gold", title: "Maxsus Oq-Qora Uslub", kind: "pieces", price: 100, desc: "Mustahkamlangan oq-qora donalar" },
-    { key: "pieces_neon", title: "Turnir Oq-Qora Uslub", kind: "pieces", price: 100, desc: "Aniq chiziqli oq-qora donalar" },
-    { key: "effect_trail", title: "Yorqin Yurish Izi", kind: "effect", price: 100, desc: "Yurilgan kataklarda maxsus iz" },
-    { key: "stickers_pack", title: "VIP Stikerlar To‘plami", kind: "stickers", price: 100, desc: "Partiya chatida stikerlar" },
-    { key: "tourney_pass", title: "Haftalik Jang Chiptasi", kind: "pass", price: 100, desc: "Turnirga tezkor kirish chiptasi" }
-  ];
+  const STICKERS = ["👑", "♟", "🔥", "⚡", "🤝", "😎"];
 
-  const COIN_PACKS = [
-    { code: "coins_100", label: "100 🪙", sub: "5 000 so‘m · 25 ⭐" },
-    { code: "coins_300", label: "300 🪙", sub: "12 000 so‘m · 60 ⭐" },
-    { code: "coins_700", label: "700 🪙", sub: "25 000 so‘m · 125 ⭐" }
-  ];
-
-  const PREMIUM_PACKS = [
-    { code: "prem_30", label: "VIP 30 kun", sub: "+500 🪙 bonus · 19 000 so‘m / 95 ⭐" },
-    { code: "prem_90", label: "VIP 90 kun", sub: "+1500 🪙 bonus · 49 000 so‘m / 240 ⭐" }
-  ];
-
-  const STICKERS = ["♟️🔥", "👑👏", "⚡😎", "🤝GG", "🧠💡"];
-  const PIECE_VALUES = { P: 100, N: 320, B: 330, R: 500, Q: 900, K: 20000 };
-  const FILES = ["a", "b", "c", "d", "e", "f", "g", "h"];
-
-  let me = {
-    user_id: myUserId,
-    name: defaultName,
-    full_name: defaultName,
-    custom_name: "",
-    avatar_url: "",
-    region: "",
-    elo: 1500,
-    rank_title: "Yangi",
-    online_wins: 0,
-    online_losses: 0,
-    online_draws: 0,
-    coins: 0,
-    is_premium: false,
-    hide_losses: false,
-    unlocked_bot_level: 1,
-    has_crown: false,
-    crown_count: 0,
-    wins_to_crown: 30,
-    owned_items: ["board_wood"],
-    active_board: "board_wood",
-    active_pieces: "pieces_classic",
-    active_effect: "none",
-    is_admin: false
+  const BOARD_THEMES = {
+    board_wood: { light: "#f3ead8", dark: "#b58863" },
+    board_emerald: { light: "#f0f7f2", dark: "#0d9466" },
+    board_royal: { light: "#e2e8f0", dark: "#334155" },
   };
 
-  let onlinePlayers = [];
-  let incomingChallenges = [];
-  let sentChallengeIds = new Set();
-  let top30Users = [];
-  let activeMatch = null;
-  let activeBot = null;
-  let dismissedMatchIds = new Set();
-  let myColor = "w";
-  let selectedBotLevel = 1;
-  let lastSyncedMoveCount = 0;
-  let lastSyncedChatCount = 0;
+  function pieceSvg(code, pieceStyle) {
+    const isWhite = code === code.toUpperCase();
+    const t = code.toLowerCase();
+    let fill = isWhite ? "#ffffff" : "#111827";
+    let stroke = "#111827";
 
-  let board = [];
-  let turn = "w";
-  let selected = null;
-  let gameOver = false;
-  let lastMove = null;
-  let moves = [];
-  let snapshots = [];
-  let viewIndex = 0;
-  let chatMessages = [];
-  let castling = { wK: true, wR0: true, wR7: true, bK: true, bR0: true, bR7: true };
-  let enPassant = null;
-
-  const root = document.getElementById("appRoot");
-  root.innerHTML = `
-    <section class="screen active" id="tabProfile">
-      <div class="profile-banner">
-        <div class="avatar-circle" id="profAvatarBox"></div>
-        <div style="font-size:20px;font-weight:900;" id="profNameLine"></div>
-        <div id="profVipTagWrap"></div>
-        <div style="font-size:13px;opacity:0.92;margin-top:6px;" id="profCrownLine"></div>
-      </div>
-
-      <div class="card">
-        <div class="section-header">
-          <div class="card-title">📍 Viloyat</div>
-          <span class="badge-pill" id="profEloPill">1500 ELO</span>
-        </div>
-        <select class="field-input" id="profRegionSelect">
-          <option value="">Viloyatni tanlang</option>
-          <option value="Toshkent shahri">Toshkent shahri</option>
-          <option value="Toshkent viloyati">Toshkent viloyati</option>
-          <option value="Samarqand">Samarqand</option>
-          <option value="Buxoro">Buxoro</option>
-          <option value="Farg‘ona">Farg‘ona</option>
-          <option value="Andijon">Andijon</option>
-          <option value="Namangan">Namangan</option>
-          <option value="Xorazm">Xorazm</option>
-          <option value="Qashqadaryo">Qashqadaryo</option>
-          <option value="Surxondaryo">Surxondaryo</option>
-          <option value="Navoiy">Navoiy</option>
-          <option value="Jizzax">Jizzax</option>
-          <option value="Sirdaryo">Sirdaryo</option>
-          <option value="Qoraqalpog‘iston">Qoraqalpog‘iston</option>
-        </select>
-
-        <div class="mini-stats-4">
-          <div class="mini-stat-box">
-            <div class="mini-stat-val" id="statEloVal">1500</div>
-            <div class="mini-stat-lbl">REY-TING</div>
-          </div>
-          <div class="mini-stat-box">
-            <div class="mini-stat-val" id="statWinsVal">0</div>
-            <div class="mini-stat-lbl">ONLAYN G‘ALABA</div>
-          </div>
-          <div class="mini-stat-box">
-            <div class="mini-stat-val" id="statCrownVal">0</div>
-            <div class="mini-stat-lbl">TOJ (30+)</div>
-          </div>
-          <div class="mini-stat-box">
-            <div class="mini-stat-val" id="statCoinsVal">0 🪙</div>
-            <div class="mini-stat-lbl">TANGA</div>
-          </div>
-        </div>
-      </div>
-
-      <div class="card">
-        <div class="section-header">
-          <div class="card-title">💎 VIP Profil sozlamalari</div>
-          <span class="badge-pill" id="vipLockBadge">Faqat VIP</span>
-        </div>
-        <div class="card-sub">
-          VIP obunachilar ismini erkin o‘zgartiradi, ostida <b>PREMIUM</b> yorlig‘i chiqadi, profil rasmi qo‘yadi va mag‘lubiyatlarni yashiradi.
-        </div>
-        <input class="field-input" id="vipCustomNameInput" placeholder="VIP ism (faqat VIP uchun)" />
-        <input class="field-input" id="vipAvatarUrlInput" placeholder="Profil rasmi URL manzili (faqat VIP uchun)" />
-        <label style="display:flex;align-items:center;gap:8px;margin-top:8px;font-size:12px;font-weight:700;">
-          <input type="checkbox" id="vipHideLossesCheck" />
-          <span>Mag‘lubiyatlar sonini yashirish (VIP)</span>
-        </label>
-        <button class="btn primary" style="width:100%;margin-top:10px;" id="saveVipProfileBtn">Saqlash</button>
-      </div>
-    </section>
-
-    <section class="screen" id="tabGame">
-      <div class="random-game-card">
-        <div style="font-size:17px;font-weight:900;">🎲 Tasodifiy o‘yin</div>
-        <div style="font-size:12px;opacity:0.92;margin-top:4px;">
-          Bosib onlayn shaxmat o‘yiniga kiring — raqib topilsa doska darhol ochiladi!
-        </div>
-        <div style="display:flex;gap:8px;margin-top:12px;">
-          <button class="btn gold" style="flex:1;padding:10px;" id="randomOnlineBtn">⚡ Tasodifiy o‘yin</button>
-          <button class="btn" style="padding:10px;" id="inviteFriendBtn">Do‘stni chaqirish</button>
-        </div>
-        <div style="font-size:12px;margin-top:8px;font-weight:700;" id="queueStatusText"></div>
-      </div>
-
-      <div class="card" id="incomingBox" style="display:none;">
-        <div class="card-title" style="margin-bottom:6px;">📩 Kelgan o‘yin takliflari</div>
-        <div id="incomingList"></div>
-      </div>
-
-      <div class="card">
-        <div class="section-header">
-          <div class="card-title">🟢 Onlayn o‘yinchilar</div>
-          <span class="badge-pill" id="onlineCountPill">0</span>
-        </div>
-        <div id="onlinePlayersList"></div>
-      </div>
-
-      <div class="card">
-        <div class="section-header">
-          <div>
-            <div class="card-title" id="oppTitleLine">Raqib (Qora)</div>
-            <div class="card-sub" id="oppMetaLine">Onlayn yoki mashq doskasi</div>
-          </div>
-          <span class="badge-pill" id="matchModeBadge">Shaxmat</span>
-        </div>
-      </div>
-
-      <div class="board-wrap">
-        <div class="board" id="chessBoard"></div>
-      </div>
-
-      <div class="card">
-        <div class="section-header">
-          <div class="card-title" id="selfTitleLine">Siz (Oq)</div>
-          <span class="badge-pill" id="turnStatusBadge">Oqlar yurishi</span>
-        </div>
-        <div class="card-sub" id="moveListText">Yurishlar tarixi bo‘sh</div>
-      </div>
-
-      <div class="actions-4">
-        <button class="btn" id="prevMoveBtn">← Oldingi</button>
-        <button class="btn" id="nextMoveBtn">Keyingi →</button>
-        <button class="btn danger" id="resignMatchBtn">Taslim</button>
-        <button class="btn primary" id="resetLocalBoardBtn">Yangi</button>
-      </div>
-
-      <div class="card" id="matchChatCard">
-        <div class="card-title" style="margin-bottom:6px;">💬 Partiya chati & Stikerlar</div>
-        <div id="chatMessagesBox" style="max-height:110px;overflow-y:auto;font-size:12px;margin-bottom:8px;">
-          <div class="card-sub">Oddiy o‘yinchi partiyada 2 ta xabar yozadi (3-sidan VIP so‘raydi). Stikerlar faqat VIP uchun.</div>
-        </div>
-        <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px;" id="stickerButtonsRow"></div>
-        <div style="display:flex;gap:6px;">
-          <input class="field-input" style="margin-top:0;flex:1;" id="chatInput" placeholder="Xabar yozing..." />
-          <button class="btn primary" id="sendChatBtn">Yuborish</button>
-        </div>
-        <div class="card-sub" id="chatLimitHint"></div>
-      </div>
-    </section>
-
-    <section class="screen" id="tabTournament">
-      <div class="tourney-hero">
-        <div style="font-size:12px;opacity:0.9;">🏆 SHAXMAT ARENA TURNIRI</div>
-        <div style="font-size:19px;font-weight:900;margin-top:4px;">Haftalik Shaxmat Jangi</div>
-        <div style="font-size:12px;opacity:0.92;margin-top:4px;">
-          Faqat Shaxmat · Yagona ELO · 30 onlayn g‘alabada 👑 Toj beriladi
-        </div>
-        <button class="btn gold" style="width:100%;margin-top:12px;padding:10px;" id="joinTournamentBtn">
-          ⚔️ Jangga kirish
-        </button>
-      </div>
-
-      <div class="card">
-        <div class="section-header">
-          <div class="card-title">🤖 VIP Ketma-ket Bot Bosqichlari (1–10)</div>
-          <span class="badge-pill" id="botVipPill">Faqat VIP</span>
-        </div>
-        <div class="card-sub" id="botRuleDesc">
-          Botlar faqat VIP obunachilarga ochiq. Bosqichlar ketma-ket (1 → 2 → ... → 10) yutib o‘tiladi, sakrab o‘tib bo‘lmaydi.
-        </div>
-        <div class="bot-grid" id="botLevelsGrid"></div>
-        <button class="btn primary" style="width:100%;margin-top:10px;padding:10px;" id="startBotBtn">
-          Tanlangan bot bilan o‘ynash
-        </button>
-      </div>
-    </section>
-
-    <section class="screen" id="tabRating">
-      <div class="top30-banner">
-        <div style="font-size:17px;font-weight:900;">👑 TOP-30 Shaxmat Reytingi</div>
-        <div style="font-size:12px;opacity:0.95;margin-top:3px;">
-          Eng yuqori reytingli 30 o‘yinchi · 30+ onlayn g‘alabada avtomatik 👑 Toj
-        </div>
-      </div>
-      <div class="card" id="top30ListWrap">Yuklanmoqda...</div>
-    </section>
-
-    <section class="screen" id="tabMenu">
-      <div class="card">
-        <div class="section-header">
-          <div>
-            <div class="section-title">👑 VIP Premium & 🪙 Tanga Markazi</div>
-            <div class="card-sub" id="menuBalanceSub"></div>
-          </div>
-          <span class="badge-pill" id="menuCoinsPill">0 🪙</span>
-        </div>
-      </div>
-
-      <div class="card">
-        <div class="card-title">💎 VIP Premium olish (Hamma narsa VIP)</div>
-        <div class="card-sub">
-          • Erkin ism + ostida <b>PREMIUM</b> yorlig‘i<br/>
-          • Profil rasmi + mag‘lubiyatlarni yashirish<br/>
-          • Chatda cheksiz xabar va stikerlar + <b>ketma-ket 10 ta VIP bot</b>
-        </div>
-        <div id="premiumPacksWrap" style="margin-top:10px;"></div>
-      </div>
-
-      <div class="card">
-        <div class="card-title">🪙 Tanga sotib olish (VIP olmasdan ham)</div>
-        <div class="card-sub">VIP olmasdan ham tanga sotib olib, shaxsiy ehtiyoj va bezaklarga ishlating.</div>
-        <div id="coinPacksWrap" style="margin-top:10px;"></div>
-      </div>
-
-      <div class="card">
-        <div class="card-title">🛍 Tanga Do‘koni (Har biri 100 🪙)</div>
-        <div class="card-sub">Doska, donalar uslubi, yurish effekti, stiker va turnir chiptasi.</div>
-        <div id="shopItemsWrap" style="margin-top:10px;"></div>
-      </div>
-
-      <div class="card" id="secretAdminCard" style="display:none;border:2px solid #f59e0b;">
-        <div class="card-title">🛠 Faqat Admin (9270821723) — Tanga / VIP berish</div>
-        <input class="field-input" id="admTargetUidInput" placeholder="Foydalanuvchi Telegram ID" />
-        <input class="field-input" id="admCoinsInput" type="number" placeholder="Beriladigan tanga (masalan: 300)" />
-        <select class="field-input" id="admPremSelect">
-          <option value="keep">VIP holatini o‘zgartirmaslik</option>
-          <option value="true">VIP yoqish</option>
-          <option value="false">VIP o‘chirish</option>
-        </select>
-        <button class="btn gold" style="width:100%;margin-top:10px;" id="admApplyGrantBtn">Berish / Yangilash</button>
-        <div class="card-sub" id="admGrantResultText"></div>
-      </div>
-    </section>
-  `;
-
-  document.body.insertAdjacentHTML(
-    "beforeend",
-    `
-    <nav class="bottom-nav">
-      <button class="nav-btn active" data-tab="tabProfile"><span>👤</span><span>Profil</span></button>
-      <button class="nav-btn" data-tab="tabGame"><span>♟</span><span>O‘yin</span></button>
-      <button class="nav-btn" data-tab="tabTournament"><span>🏆</span><span>Turnir</span></button>
-      <button class="nav-btn" data-tab="tabRating"><span>📊</span><span>Reyting</span></button>
-      <button class="nav-btn" data-tab="tabMenu"><span>☰</span><span>Menyu</span></button>
-    </nav>
-    `
-  );
-
-  function switchTab(tabId) {
-    document.querySelectorAll(".screen").forEach(s => s.classList.remove("active"));
-    const el = document.getElementById(tabId);
-    if (el) el.classList.add("active");
-    document.querySelectorAll(".nav-btn").forEach(b => {
-      b.classList.toggle("active", b.getAttribute("data-tab") === tabId);
-    });
-    if (tabId === "tabRating") loadTop30();
-  }
-
-  document.querySelectorAll(".nav-btn").forEach(btn => {
-    btn.addEventListener("click", () => switchTab(btn.getAttribute("data-tab")));
-  });
-
-  function promptGetPremium(reasonText) {
-    alert(`${reasonText}\n\n«Menyu» bo‘limidagi VIP Premium orqali barcha imkoniyatlarni oching.`);
-    switchTab("tabMenu");
-  }
-
-  const inside = (r, c) => r >= 0 && r < 8 && c >= 0 && c < 8;
-  const toCoord = (r, c) => `${FILES[c]}${8 - r}`;
-
-  function createStartChessBoard() {
-    const b = Array.from({ length: 8 }, () => Array(8).fill(null));
-    const back = ["R", "N", "B", "Q", "K", "B", "N", "R"];
-    for (let c = 0; c < 8; c++) {
-      b[0][c] = "b" + back[c];
-      b[1][c] = "bP";
-      b[6][c] = "wP";
-      b[7][c] = "w" + back[c];
+    if (pieceStyle === "pieces_gold") {
+      fill = isWhite ? "#fffbeb" : "#1e293b";
+      stroke = isWhite ? "#b45309" : "#f59e0b";
+    } else if (pieceStyle === "pieces_neon") {
+      fill = isWhite ? "#ecfeff" : "#0f172a";
+      stroke = isWhite ? "#0284c7" : "#38bdf8";
     }
-    return b;
-  }
 
-  function cloneBoard(b) {
-    return b.map(row => [...row]);
-  }
-
-  function findKing(b, color) {
-    for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) if (b[r][c] === color + "K") return { r, c };
-    return null;
-  }
-
-  function isSquareAttacked(b, tr, tc, byColor) {
-    const pDir = byColor === "w" ? -1 : 1;
-    for (const dc of [-1, 1]) {
-      const pr = tr - pDir, pc = tc - dc;
-      if (inside(pr, pc) && b[pr][pc] === byColor + "P") return true;
-    }
-    for (const [dr, dc] of [[-2,-1],[-2,1],[-1,-2],[-1,2],[1,-2],[1,2],[2,-1],[2,1]]) {
-      const nr = tr + dr, nc = tc + dc;
-      if (inside(nr, nc) && b[nr][nc] === byColor + "N") return true;
-    }
-    for (const [dr, dc] of [[-1,-1],[-1,1],[1,-1],[1,1],[-1,0],[1,0],[0,-1],[0,1]]) {
-      const nr = tr + dr, nc = tc + dc;
-      if (inside(nr, nc) && b[nr][nc] === byColor + "K") return true;
-    }
-    for (const [dr, dc] of [[-1,-1],[-1,1],[1,-1],[1,1]]) {
-      let nr = tr + dr, nc = tc + dc;
-      while (inside(nr, nc)) {
-        const p = b[nr][nc];
-        if (p) { if (p[0] === byColor && (p[1] === "B" || p[1] === "Q")) return true; break; }
-        nr += dr; nc += dc;
-      }
-    }
-    for (const [dr, dc] of [[-1,0],[1,0],[0,-1],[0,1]]) {
-      let nr = tr + dr, nc = tc + dc;
-      while (inside(nr, nc)) {
-        const p = b[nr][nc];
-        if (p) { if (p[0] === byColor && (p[1] === "R" || p[1] === "Q")) return true; break; }
-        nr += dr; nc += dc;
-      }
-    }
-    return false;
-  }
-
-  function simulateMove(b, fromR, fromC, m) {
-    const nb = b.map(row => [...row]);
-    const piece = nb[fromR][fromC];
-    nb[m.r][m.c] = piece;
-    nb[fromR][fromC] = null;
-    if (m.enPassant) nb[m.capR][m.capC] = null;
-    if (m.castle === "K") { nb[fromR][5] = nb[fromR][7]; nb[fromR][7] = null; }
-    else if (m.castle === "Q") { nb[fromR][3] = nb[fromR][0]; nb[fromR][0] = null; }
-    if (piece === "wP" && m.r === 0) nb[m.r][m.c] = "wQ";
-    if (piece === "bP" && m.r === 7) nb[m.r][m.c] = "bQ";
-    return nb;
-  }
-
-  function getLegalMovesForBoard(b, color, r, c, epState, castState) {
-    const piece = b[r][c];
-    if (!piece || piece[0] !== color) return [];
-    const type = piece[1], enemy = color === "w" ? "b" : "w";
-    const pseudo = [];
-    const slide = dirs => {
-      for (const [dr, dc] of dirs) {
-        let nr = r + dr, nc = c + dc;
-        while (inside(nr, nc)) {
-          if (!b[nr][nc]) pseudo.push({ r: nr, c: nc });
-          else { if (b[nr][nc][0] === enemy) pseudo.push({ r: nr, c: nc, capture: true }); break; }
-          nr += dr; nc += dc;
-        }
-      }
+    const shapes = {
+      p: `<circle cx="32" cy="21" r="8"/><path d="M22 49c2-8 6-13 10-13s8 5 10 13z"/><rect x="17" y="49" width="30" height="5" rx="2"/>`,
+      r: `<path d="M19 16h6v5h5v-5h4v5h5v-5h6v9l-4 4v18H23V29l-4-4z"/><rect x="17" y="49" width="30" height="5" rx="2"/>`,
+      n: `<path d="M22 49c1-11 5-17 12-22l-5-3 7-8c8 2 14 9 14 19 0 5-2 9-4 14H22z"/><circle cx="37" cy="21" r="2" fill="${stroke}"/><rect x="17" y="49" width="30" height="5" rx="2"/>`,
+      b: `<path d="M32 12c5 5 9 11 9 18 0 6-3 11-7 15h-4c-4-4-7-9-7-15 0-7 4-13 9-18z"/><circle cx="32" cy="11" r="2.5"/><rect x="17" y="49" width="30" height="5" rx="2"/>`,
+      q: `<path d="M16 20l8 11 8-15 8 15 8-11-4 27H20l-4-27z"/><circle cx="16" cy="18" r="2.5"/><circle cx="32" cy="14" r="2.5"/><circle cx="48" cy="18" r="2.5"/><rect x="17" y="49" width="30" height="5" rx="2"/>`,
+      k: `<path d="M32 11v8M28 15h8M22 47l-3-16c0-5 5-9 13-9s13 4 13 9l-3 16H22z"/><rect x="17" y="49" width="30" height="5" rx="2"/>`,
     };
-    if (type === "P") {
-      const dir = color === "w" ? -1 : 1, startR = color === "w" ? 6 : 1;
-      if (inside(r + dir, c) && !b[r + dir][c]) {
-        pseudo.push({ r: r + dir, c, doubleStep: false });
-        if (r === startR && !b[r + 2 * dir][c]) pseudo.push({ r: r + 2 * dir, c, doubleStep: true });
-      }
-      for (const dc of [-1, 1]) {
-        const nr = r + dir, nc = c + dc;
-        if (inside(nr, nc) && b[nr][nc] && b[nr][nc][0] === enemy) pseudo.push({ r: nr, c: nc, capture: true });
-      }
-      if (epState && epState.r === r + dir && Math.abs(epState.c - c) === 1 && epState.capR === r) {
-        pseudo.push({ r: epState.r, c: epState.c, enPassant: true, capR: epState.capR, capC: epState.capC, capture: true });
-      }
-    } else if (type === "N") {
-      for (const [dr, dc] of [[-2,-1],[-2,1],[-1,-2],[-1,2],[1,-2],[1,2],[2,-1],[2,1]]) {
-        const nr = r + dr, nc = c + dc;
-        if (inside(nr, nc)) {
-          if (!b[nr][nc]) pseudo.push({ r: nr, c: nc });
-          else if (b[nr][nc][0] === enemy) pseudo.push({ r: nr, c: nc, capture: true });
-        }
-      }
-    } else if (type === "B") slide([[-1,-1],[-1,1],[1,-1],[1,1]]);
-    else if (type === "R") slide([[-1,0],[1,0],[0,-1],[0,1]]);
-    else if (type === "Q") slide([[-1,-1],[-1,1],[1,-1],[1,1],[-1,0],[1,0],[0,-1],[0,1]]);
-    else if (type === "K") {
-      for (const [dr, dc] of [[-1,-1],[-1,1],[1,-1],[1,1],[-1,0],[1,0],[0,-1],[0,1]]) {
-        const nr = r + dr, nc = c + dc;
-        if (inside(nr, nc)) {
-          if (!b[nr][nc]) pseudo.push({ r: nr, c: nc });
-          else if (b[nr][nc][0] === enemy) pseudo.push({ r: nr, c: nc, capture: true });
-        }
-      }
-      if (!isSquareAttacked(b, r, c, enemy)) {
-        if (color === "w" && r === 7 && c === 4 && castState.wK) {
-          if (castState.wR7 && !b[7][5] && !b[7][6] && b[7][7] === "wR" && !isSquareAttacked(b, 7, 5, enemy) && !isSquareAttacked(b, 7, 6, enemy)) pseudo.push({ r: 7, c: 6, castle: "K" });
-          if (castState.wR0 && !b[7][3] && !b[7][2] && !b[7][1] && b[7][0] === "wR" && !isSquareAttacked(b, 7, 3, enemy) && !isSquareAttacked(b, 7, 2, enemy)) pseudo.push({ r: 7, c: 2, castle: "Q" });
-        }
-        if (color === "b" && r === 0 && c === 4 && castState.bK) {
-          if (castState.bR7 && !b[0][5] && !b[0][6] && b[0][7] === "bR" && !isSquareAttacked(b, 0, 5, enemy) && !isSquareAttacked(b, 0, 6, enemy)) pseudo.push({ r: 0, c: 6, castle: "K" });
-          if (castState.bR0 && !b[0][3] && !b[0][2] && !b[0][1] && b[0][0] === "bR" && !isSquareAttacked(b, 0, 3, enemy) && !isSquareAttacked(b, 0, 2, enemy)) pseudo.push({ r: 0, c: 2, castle: "Q" });
-        }
-      }
-    }
 
-    return pseudo.filter(m => {
-      const sim = simulateMove(b, r, c, m);
-      const kp = findKing(sim, color);
-      return kp && !isSquareAttacked(sim, kp.r, kp.c, enemy);
+    return `<svg viewBox="0 0 64 64" aria-hidden="true"><g fill="${fill}" stroke="${stroke}" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round">${shapes[t] || ""}</g></svg>`;
+  }
+
+  function initialBoard() {
+    return [
+      ["r", "n", "b", "q", "k", "b", "n", "r"],
+      ["p", "p", "p", "p", "p", "p", "p", "p"],
+      ["", "", "", "", "", "", "", ""],
+      ["", "", "", "", "", "", "", ""],
+      ["", "", "", "", "", "", "", ""],
+      ["", "", "", "", "", "", "", ""],
+      ["P", "P", "P", "P", "P", "P", "P", "P"],
+      ["R", "N", "B", "Q", "K", "B", "N", "R"],
+    ];
+  }
+
+  const state = {
+    tab: "game",
+    me: {
+      user_id: myUserId,
+      name: defaultName,
+      full_name: defaultName,
+      custom_name: "",
+      avatar_url: "",
+      region: "",
+      elo: 1500,
+      rank_title: "III razryad",
+      online_wins: 0,
+      online_losses: 0,
+      online_draws: 0,
+      coins: 0,
+      is_premium: false,
+      hide_losses: false,
+      unlocked_bot_level: 1,
+      has_crown: false,
+      crown_count: 0,
+      wins_to_crown: 30,
+      owned_items: ["board_wood"],
+      active_board: "board_wood",
+      active_pieces: "pieces_classic",
+      active_effect: "none",
+      status: "online",
+      is_admin: myUserId === 9270821723,
+    },
+    payCard: PAY_CARD,
+    paymentModal: null,
+    onlinePlayers: [],
+    incomingChallenges: [],
+    handledChallengeIds: new Set(),
+    dismissedMatchIds: new Set(),
+    top30: [],
+    quickMatchSearching: false,
+    botLevel: 1,
+    board: initialBoard(),
+    turn: "w",
+    selected: null,
+    lastMove: null,
+    mode: "bot",
+    onlineMatch: null,
+    myOnlineColor: "w",
+    statusText: "Yurish uchun oq donani tanlang",
+    gameFinished: false,
+    chatMessages: [],
+  };
+
+  let matchPollTimer = null;
+  let presenceTimer = null;
+
+  function renderAppShell() {
+    const root = document.getElementById("appRoot");
+    if (!root) return;
+    root.innerHTML = `
+      <section class="screen active" id="screen-game"></section>
+      <section class="screen" id="screen-menu"></section>
+      <section class="screen" id="screen-bot"></section>
+      <section class="screen" id="screen-rating"></section>
+      <section class="screen" id="screen-profile"></section>
+      <div id="paymentModalRoot"></div>
+
+      <nav class="bottom-nav">
+        <button class="nav-btn active" data-nav="game"><span>♟</span><span>O‘yin</span></button>
+        <button class="nav-btn" data-nav="menu"><span>☰</span><span>Menyu</span></button>
+        <button class="nav-btn" data-nav="bot"><span>🤖</span><span>Botlar</span></button>
+        <button class="nav-btn" data-nav="rating"><span>🏆</span><span>Reyting</span></button>
+        <button class="nav-btn" data-nav="profile"><span>👤</span><span>Profil</span></button>
+      </nav>
+    `;
+
+    root.querySelectorAll(".nav-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        switchTab(btn.dataset.nav || "game");
+      });
     });
   }
 
-  function getLegalMoves(r, c) {
-    return getLegalMovesForBoard(board, turn, r, c, enPassant, castling);
-  }
-
-  function hasAnyMove(color) {
-    for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) {
-      if (board[r][c] && board[r][c][0] === color && getLegalMovesForBoard(board, color, r, c, enPassant, castling).length > 0) return true;
-    }
-    return false;
-  }
-
-  function evalBoardForBot(b, botObj) {
-    let score = 0;
-    for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) {
-      const p = b[r][c];
-      if (!p) continue;
-      const col = p[0], tp = p[1];
-      let val = PIECE_VALUES[tp] || 0;
-      if (tp === "P") val += col === "b" ? r * 14 : (7 - r) * 14;
-      if (r >= 2 && r <= 5 && c >= 2 && c <= 5) val += 18;
-      if (botObj.level >= 4 && tp !== "K") {
-        const enemy = col === "w" ? "b" : "w";
-        if (isSquareAttacked(b, r, c, enemy)) {
-          val -= (PIECE_VALUES[tp] || 100) * (botObj.level >= 7 ? 0.95 : 0.7);
-        }
-      }
-      score += col === "b" ? val : -val;
-    }
-    return score;
-  }
-
-  function pickSmartBotMove() {
-    if (!activeBot || gameOver) return null;
-    const candidates = [];
-    for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) {
-      if (board[r][c] && board[r][c][0] === "b") {
-        getLegalMoves(r, c).forEach(m => candidates.push({ fromR: r, fromC: c, move: m }));
-      }
-    }
-    if (!candidates.length) return null;
-    if (Math.random() < activeBot.blunder) {
-      return candidates[Math.floor(Math.random() * candidates.length)];
-    }
-
-    const scored = candidates.map(item => {
-      const afterBot = simulateMove(board, item.fromR, item.fromC, item.move);
-      let best = evalBoardForBot(afterBot, activeBot);
-      if (activeBot.depth >= 2) {
-        let worstHumanReply = best;
-        for (let wr = 0; wr < 8; wr++) for (let wc = 0; wc < 8; wc++) {
-          if (afterBot[wr][wc] && afterBot[wr][wc][0] === "w") {
-            for (const wm of getLegalMovesForBoard(afterBot, "w", wr, wc, null, castling)) {
-              const s = evalBoardForBot(simulateMove(afterBot, wr, wc, wm), activeBot);
-              if (s < worstHumanReply) worstHumanReply = s;
-            }
-          }
-        }
-        best = worstHumanReply;
-      }
-      return { item, score: best };
+  function switchTab(tabName) {
+    state.tab = tabName;
+    document.querySelectorAll(".screen").forEach((s) => s.classList.remove("active"));
+    document.querySelectorAll(".nav-btn").forEach((b) => {
+      b.classList.toggle("active", b.dataset.nav === tabName);
     });
+    const activeSec = document.getElementById(`screen-${tabName}`);
+    if (activeSec) activeSec.classList.add("active");
 
-    scored.sort((a, b) => b.score - a.score);
-    const topK = activeBot.level >= 7 ? 1 : activeBot.level >= 4 ? 2 : 3;
-    const pool = scored.slice(0, Math.min(topK, scored.length));
-    return pool[Math.floor(Math.random() * pool.length)].item;
+    if (tabName === "rating") loadLeaderboard();
+    renderAll();
   }
 
-  function pieceSvg(code) {
-    const type = code[1];
-    const cls = code[0] === "w" ? "piece-white" : "piece-black";
-
-    if (type === "P") {
-      return `<svg viewBox="0 0 45 45" xmlns="http://www.w3.org/2000/svg">
-        <path class="${cls}" d="M22.5 8.5c-2.6 0-4.7 2.1-4.7 4.7 0 1.2.4 2.3 1.2 3.1-2.1 1.3-3.5 3.6-3.5 6.2 0 2.1.9 4 2.4 5.3-3.6 1.2-8.4 5.7-8.4 11.7h25c0-6-4.8-10.5-8.4-11.7 1.5-1.3 2.4-3.2 2.4-5.3 0-2.6-1.4-4.9-3.5-6.2.8-.8 1.2-1.9 1.2-3.1 0-2.6-2.1-4.7-4.7-4.7z"/>
-      </svg>`;
-    }
-    if (type === "R") {
-      return `<svg viewBox="0 0 45 45" xmlns="http://www.w3.org/2000/svg">
-        <path class="${cls}" d="M8.5 39.5h28v-3.5h-28v3.5zm2.5-5h23l-1.5-3h-20l-1.5 3zm1-3h21V17.5l3-3V8.5h-4.5v3h-4v-3h-4v3h-4v-3H10v6l3 3v14z"/>
-      </svg>`;
-    }
-    if (type === "N") {
-      return `<svg viewBox="0 0 45 45" xmlns="http://www.w3.org/2000/svg">
-        <path class="${cls}" d="M22 9.5c10.8 1 16.5 8.2 16 30H14.5c0-9.5 10.2-6.8 8.2-21.5-3.6 2.6-7.2 6.2-9.2 9.2-2.5 2-3 4.4-5.2 4.1-1.1-.9 1.5-3.1 0-3.1-1 0 .2 1.2-1 2-1 0-4.2 1-4.2-4.2 0-2 6.2-12.2 6.2-12.2s1.9-1.9 2-3.6c-.7-1-.5-2-.5-3.1 1-1 3 2.5 3 2.5h2.2s.8-2 2.6-3.1c1 0 1 3 1 3z"/>
-      </svg>`;
-    }
-    if (type === "B") {
-      return `<svg viewBox="0 0 45 45" xmlns="http://www.w3.org/2000/svg">
-        <path class="${cls}" d="M22.5 6.5a2.6 2.6 0 1 0 0 5.2 2.6 2.6 0 0 0 0-5.2zm-13.5 30c3.4-1 10.1.4 13.5-2 3.4 2.4 10.1 1 13.5 2 1.7.5 3 .5 3-.5-1.3-1.4-3-2-3-2-2.5-2.5-2.5-4-2.5-4 5.5-1.5 6-11.5-5-15.5-11 4-10.5 14-5 15.5 0 0-2.5 1.5-2.5 4 0 0-.5.5 0 2z"/>
-      </svg>`;
-    }
-    if (type === "Q") {
-      return `<svg viewBox="0 0 45 45" xmlns="http://www.w3.org/2000/svg">
-        <path class="${cls}" d="M6.5 11.5a2.2 2.2 0 1 0 0 4.4 2.2 2.2 0 0 0 0-4.4zm7.5-3a2.2 2.2 0 1 0 0 4.4 2.2 2.2 0 0 0 0-4.4zm8.5-1a2.2 2.2 0 1 0 0 4.4 2.2 2.2 0 0 0 0-4.4zm8.5 1a2.2 2.2 0 1 0 0 4.4 2.2 2.2 0 0 0 0-4.4zm7.5 3a2.2 2.2 0 1 0 0 4.4 2.2 2.2 0 0 0 0-4.4zM8.5 26l2.5 13h23l2.5-13 2.5-11.5-7.8 10.5-3.2-13.5-3 13.5-3-13.5-3.2 13.5L6 14.5 8.5 26z"/>
-      </svg>`;
-    }
-    return `<svg viewBox="0 0 45 45" xmlns="http://www.w3.org/2000/svg">
-      <path class="${cls}" d="M21 5.5h3v4h4v3h-4v3.2c1.9.3 3.2 1.7 3.2 3.3 0 2.2-2.2 4.5-4.7 6.5 3.8 1.4 7.5 3.1 10.5 5.2v6.8H11v-6.8c3-2.1 6.7-3.8 10.5-5.2-2.5-2-4.7-4.3-4.7-6.5 0-1.6 1.3-3 3.2-3.3V12.5h-4v-3h4v-4z"/>
-    </svg>`;
-  }
-
-  function canMoveNow() {
-    if (gameOver || viewIndex < snapshots.length - 1) return false;
-    if (activeBot) return turn === "w";
-    if (activeMatch) return turn === myColor;
-    return true;
-  }
-
-  function recordSnapshot() {
-    snapshots.push({
-      board: cloneBoard(board),
-      turn,
-      lastMove: lastMove ? { ...lastMove } : null
-    });
-    viewIndex = snapshots.length - 1;
-    updateHistoryButtons();
-  }
-
-  function updateHistoryButtons() {
-    document.getElementById("prevMoveBtn").disabled = viewIndex <= 0;
-    const nextBtn = document.getElementById("nextMoveBtn");
-    nextBtn.textContent = viewIndex < snapshots.length - 1 ? "Hozirgi →" : "Keyingi →";
-    nextBtn.disabled = viewIndex >= snapshots.length - 1;
-  }
-
-  function endMatch(msg, outcome) {
-    gameOver = true;
-    document.getElementById("turnStatusBadge").textContent = msg;
-    const currentMatchObj = activeMatch;
-    const currentMatchId = currentMatchObj ? currentMatchObj.id : null;
-    const isOnline = Boolean(currentMatchObj);
-    const botLevelNum = activeBot ? activeBot.level : null;
-    const oppElo = activeBot
-      ? activeBot.elo
-      : currentMatchObj
-      ? (Number(currentMatchObj.white_id) === myUserId ? currentMatchObj.black_elo : currentMatchObj.white_elo)
-      : 1500;
-
-    if (currentMatchId) {
-      dismissedMatchIds.add(String(currentMatchId));
-    }
-    activeMatch = null;
-    activeBot = null;
-
-    fetch(`${API_BASE}/api/result`, {
+  async function apiPost(path, body) {
+    const res = await fetch(`${API_BASE}${path}`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        user_id: myUserId,
-        match_id: currentMatchId,
-        outcome,
-        opp_elo: oppElo,
-        is_online_match: isOnline,
-        bot_level_played: botLevelNum
-      })
-    })
-      .then(r => r.json())
-      .then(d => {
-        if (d.me) {
-          me = d.me;
-          renderAllUI();
-        }
-      })
-      .catch(() => {});
+      body: JSON.stringify(body),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      throw new Error(data.detail || "Server xatosi");
+    }
+    return data;
   }
 
-  function makeChessMove(fromR, fromC, toR, toC, fromServer = false) {
-    if (gameOver && fromServer) return false;
-    if (!fromServer && viewIndex < snapshots.length - 1) return false;
+  function resetLocalBoardForNewGame(statusMsg) {
+    state.board = initialBoard();
+    state.turn = "w";
+    state.selected = null;
+    state.lastMove = null;
+    state.gameFinished = false;
+    state.chatMessages = [];
+    if (statusMsg) state.statusText = statusMsg;
+  }
 
-    const chosen = getLegalMoves(fromR, fromC).find(m => m.r === toR && m.c === toC);
-    if (!chosen) return false;
-
-    const moving = board[fromR][fromC];
-    let label = `${toCoord(fromR, fromC)}${chosen.capture ? "x" : "-"}${toCoord(toR, toC)}`;
-    if (chosen.castle === "K") label = "O-O";
-    if (chosen.castle === "Q") label = "O-O-O";
-
-    board = simulateMove(board, fromR, fromC, chosen);
-    lastMove = { fromR, fromC, toR, toC };
-
-    if (moving === "wK") { castling.wK = false; castling.wR0 = false; castling.wR7 = false; }
-    if (moving === "bK") { castling.bK = false; castling.bR0 = false; castling.bR7 = false; }
-    if (fromR === 7 && fromC === 0) castling.wR0 = false;
-    if (fromR === 7 && fromC === 7) castling.wR7 = false;
-    if (fromR === 0 && fromC === 0) castling.bR0 = false;
-    if (fromR === 0 && fromC === 7) castling.bR7 = false;
-
-    enPassant =
-      moving === "wP" && chosen.doubleStep
-        ? { r: fromR - 1, c: fromC, capR: toR, capC: toC }
-        : moving === "bP" && chosen.doubleStep
-        ? { r: fromR + 1, c: fromC, capR: toR, capC: toC }
-        : null;
-
-    moves.push(label);
-    turn = turn === "w" ? "b" : "w";
-    selected = null;
-    recordSnapshot();
-
-    if (!fromServer && activeMatch) {
-      lastSyncedMoveCount += 1;
-      fetch(`${API_BASE}/api/match/move`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          match_id: activeMatch.id,
-          user_id: myUserId,
-          fromR,
-          fromC,
-          toR,
-          toC,
-          label
-        })
-      }).catch(() => {});
+  function startBotGame(level) {
+    if (state.onlineMatch && state.onlineMatch.id) {
+      state.dismissedMatchIds.add(String(state.onlineMatch.id));
     }
+    stopMatchPolling();
+    state.mode = "bot";
+    state.onlineMatch = null;
+    state.myOnlineColor = "w";
+    state.botLevel = Number(level || state.botLevel || 1);
+    resetLocalBoardForNewGame(`Bot #${state.botLevel} bilan o‘yin boshlandi — Oqlar yuradi`);
+    switchTab("game");
+    renderAll();
+  }
 
-    const kp = findKing(board, turn);
-    const enemy = turn === "w" ? "b" : "w";
-    const inCheck = kp ? isSquareAttacked(board, kp.r, kp.c, enemy) : false;
-    const anyMov = hasAnyMove(turn);
-
-    if (!anyMov && inCheck) {
-      const wonByMe = activeBot
-        ? turn === "b"
-        : activeMatch
-        ? (turn === "b" && myColor === "w") || (turn === "w" && myColor === "b")
-        : true;
-      endMatch(wonByMe ? "Mot! Siz yutdingiz!" : "Mot! Raqib yutdi", wonByMe ? "win" : "loss");
-    } else if (!anyMov && !inCheck) {
-      endMatch("Pat! Durang", "draw");
-    } else if (!gameOver) {
-      document.getElementById("turnStatusBadge").textContent =
-        (inCheck ? "Shox! " : "") + (turn === "w" ? "Oqlar yurishi" : "Qoralar yurishi");
-    }
-
-    document.getElementById("moveListText").textContent =
-      moves.length ? moves.join(" · ") : "Yurishlar tarixi bo‘sh";
-    renderBoard();
-
-    if (!gameOver && activeBot && turn === "b") {
-      setTimeout(() => {
-        const pick = pickSmartBotMove();
-        if (pick) makeChessMove(pick.fromR, pick.fromC, pick.move.r, pick.move.c);
-      }, 260);
-    }
+  function applyMoveOnBoard(r1, c1, r2, c2) {
+    const piece = state.board[r1][c1];
+    if (!piece) return false;
+    state.board[r2][c2] = piece;
+    state.board[r1][c1] = "";
+    state.lastMove = { fromR: r1, fromC: c1, toR: r2, toC: c2 };
+    state.selected = null;
+    state.turn = state.turn === "w" ? "b" : "w";
     return true;
   }
 
-  function renderBoard() {
-    const grid = document.getElementById("chessBoard");
-    const boardTheme = me.active_board || "board_wood";
-    grid.className = `board theme-${boardTheme} pieces-${me.active_pieces} effect-${me.active_effect}`;
-    grid.innerHTML = "";
-
-    const snap = snapshots[viewIndex] || { board, turn, lastMove };
-    const isLiveView = viewIndex === snapshots.length - 1;
-    const targets = isLiveView && selected ? getLegalMoves(selected.r, selected.c) : [];
-
-    const checkedKing = !gameOver ? findKing(snap.board, snap.turn) : null;
-    const kingInDanger = checkedKing
-      ? isSquareAttacked(snap.board, checkedKing.r, checkedKing.c, snap.turn === "w" ? "b" : "w")
-      : false;
-
-    for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) {
-      const sq = document.createElement("div");
-      sq.className = `sq ${(r + c) % 2 === 0 ? "light" : "dark"}`;
-
-      if (snap.lastMove && ((snap.lastMove.fromR === r && snap.lastMove.fromC === c) || (snap.lastMove.toR === r && snap.lastMove.toC === c))) {
-        sq.classList.add("last-move");
-      }
-      if (kingInDanger && checkedKing && checkedKing.r === r && checkedKing.c === c) {
-        sq.classList.add("in-check-king");
-      }
-      if (isLiveView && selected && selected.r === r && selected.c === c) {
-        sq.classList.add("selected");
-      }
-      const t = targets.find(x => x.r === r && x.c === c);
-      if (t) sq.classList.add(t.capture ? "capture-hint" : "hint");
-
-      const p = snap.board[r][c];
-      if (p) {
-        const w = document.createElement("div");
-        w.className = "chess-piece";
-        w.innerHTML = pieceSvg(p);
-        sq.appendChild(w);
-      }
-
-      sq.addEventListener("click", () => {
-        if (!canMoveNow()) return;
-        if (selected) {
-          if (selected.r === r && selected.c === c) { selected = null; renderBoard(); return; }
-          if (makeChessMove(selected.r, selected.c, r, c)) return;
-        }
-        selected = getLegalMoves(r, c).length > 0 ? { r, c } : null;
-        renderBoard();
-      });
-      grid.appendChild(sq);
-    }
-  }
-
-  function resetBoard() {
-    board = createStartChessBoard();
-    turn = "w";
-    selected = null;
-    lastMove = null;
-    moves = [];
-    snapshots = [];
-    viewIndex = 0;
-    gameOver = false;
-    castling = { wK: true, wR0: true, wR7: true, bK: true, bR0: true, bR7: true };
-    enPassant = null;
-    recordSnapshot();
-    document.getElementById("moveListText").textContent = "Yurishlar tarixi bo‘sh";
-    document.getElementById("turnStatusBadge").textContent = "Oqlar yurishi";
-    renderBoard();
-  }
-
-  function formatPlayerDisplay(name, isPrem, hasCrown) {
-    const crownHtml = hasCrown ? `<span class="crown-badge" title="30+ onlayn g‘alaba">👑</span>` : "";
-    const vipHtml = isPrem ? ` <span class="vip-pill">PREMIUM</span>` : "";
-    return `${name}${crownHtml}${vipHtml}`;
-  }
-
-  function renderBotsSection() {
-    document.getElementById("botVipPill").textContent = me.is_premium
-      ? `VIP · Ochiq: ${me.unlocked_bot_level}/10`
-      : "Faqat VIP";
-
-    const grid = document.getElementById("botLevelsGrid");
-    grid.innerHTML = "";
-    BOT_LEVELS.forEach(b => {
-      const unlockedBySequence = me.is_premium && b.level <= me.unlocked_bot_level;
-      const btn = document.createElement("button");
-      btn.className = `bot-card-btn ${selectedBotLevel === b.level ? "selected" : ""} ${!unlockedBySequence ? "locked" : ""}`;
-      btn.innerHTML = `
-        <div style="font-size:11px;font-weight:800;color:#6d28d9;">
-          ${!me.is_premium ? "🔒 VIP" : unlockedBySequence ? "Ochiq ✓" : "🔒 Ketma-ket"}
-        </div>
-        <div style="font-size:12px;font-weight:800;margin-top:2px;">${b.name}</div>
-        <div style="font-size:11px;color:#64748b;">${b.elo} ELO</div>
-      `;
-      btn.addEventListener("click", () => {
-        if (!me.is_premium) {
-          promptGetPremium("Botlar faqat VIP obunachilarga ochiq!");
-          return;
-        }
-        if (b.level > me.unlocked_bot_level) {
-          alert(`Sakrab o‘tib bo‘lmaydi! Avval ${me.unlocked_bot_level}-bosqich botini yuting.`);
-          return;
-        }
-        selectedBotLevel = b.level;
-        renderBotsSection();
-      });
-      grid.appendChild(btn);
-    });
-  }
-
-  function renderAllUI() {
-    const avBox = document.getElementById("profAvatarBox");
-    avBox.className = `avatar-circle ${me.is_premium ? "vip-ring" : ""}`;
-    if (me.is_premium && me.avatar_url) {
-      avBox.innerHTML = `<img src="${me.avatar_url}" alt="avatar" />`;
-    } else {
-      avBox.textContent = (me.name || "O")[0].toUpperCase();
-    }
-
-    document.getElementById("profNameLine").innerHTML =
-      `[${me.rank_title}] ${me.name} ${me.has_crown ? "👑" : ""}`;
-    document.getElementById("profVipTagWrap").innerHTML = me.is_premium
-      ? `<span class="vip-pill">PREMIUM</span>`
-      : `<div style="font-size:11px;opacity:0.85;margin-top:4px;">Oddiy o‘yinchi</div>`;
-    document.getElementById("profCrownLine").textContent = me.has_crown
-      ? `👑 Toj faol (${me.online_wins} ta onlayn g‘alaba)`
-      : `Tojgacha yana ${me.wins_to_crown} ta onlayn g‘alaba (${me.online_wins}/30)`;
-
-    document.getElementById("profEloPill").textContent = `${me.elo} ELO`;
-    document.getElementById("profRegionSelect").value = me.region || "";
-    document.getElementById("statEloVal").textContent = String(me.elo);
-    document.getElementById("statWinsVal").textContent = String(me.online_wins);
-    document.getElementById("statCrownVal").textContent = me.has_crown ? `👑 ${me.crown_count}` : "0";
-    document.getElementById("statCoinsVal").textContent = `${me.coins} 🪙`;
-
-    document.getElementById("vipLockBadge").textContent = me.is_premium ? "VIP Faol" : "Faqat VIP";
-    document.getElementById("vipCustomNameInput").disabled = !me.is_premium;
-    document.getElementById("vipAvatarUrlInput").disabled = !me.is_premium;
-    document.getElementById("vipHideLossesCheck").disabled = !me.is_premium;
-    document.getElementById("vipCustomNameInput").value = me.custom_name || "";
-    document.getElementById("vipAvatarUrlInput").value = me.avatar_url || "";
-    document.getElementById("vipHideLossesCheck").checked = Boolean(me.hide_losses);
-
-    document.getElementById("selfTitleLine").innerHTML =
-      `Siz (${myColor === "w" ? "Oq" : "Qora"}) · ` + formatPlayerDisplay(me.name, me.is_premium, me.has_crown);
-
-    document.getElementById("menuBalanceSub").textContent =
-      `Holat: ${me.is_premium ? "VIP PREMIUM" : "Oddiy"} · Reyting: ${me.elo} ELO`;
-    document.getElementById("menuCoinsPill").textContent = `${me.coins} 🪙`;
-    document.getElementById("secretAdminCard").style.display = me.is_admin ? "block" : "none";
-
-    const stRow = document.getElementById("stickerButtonsRow");
-    stRow.innerHTML = "";
-    STICKERS.forEach(st => {
-      const b = document.createElement("button");
-      b.className = "btn";
-      b.textContent = me.is_premium ? st : `${st} 🔒`;
-      b.addEventListener("click", () => {
-        if (!me.is_premium) {
-          promptGetPremium("Stiker yuborish faqat VIP obunachilar uchun!");
-          return;
-        }
-        sendMatchChat(st, "sticker");
-      });
-      stRow.appendChild(b);
-    });
-
-    const mySentTextCount = chatMessages.filter(c => Number(c.user_id) === myUserId && c.kind === "text").length;
-    document.getElementById("chatLimitHint").textContent = me.is_premium
-      ? "VIP: Xabar va stikerlar cheksiz."
-      : `Oddiy rejim: ${mySentTextCount}/2 matnli xabar ishlatildi (3-xabarda VIP so‘raydi).`;
-
-    renderOnlineAndChallenges();
-    renderBotsSection();
-    renderMenuStore();
-    renderBoard();
-  }
-
-  function renderOnlineAndChallenges() {
-    document.getElementById("onlineCountPill").textContent = `${onlinePlayers.length} online`;
-    const listEl = document.getElementById("onlinePlayersList");
-    if (!onlinePlayers.length) {
-      listEl.innerHTML = `<div class="card-sub">Hozircha boshqa onlayn o‘yinchi yo‘q.</div>`;
-    } else {
-      listEl.innerHTML = "";
-      onlinePlayers.forEach(p => {
-        const sent = sentChallengeIds.has(p.user_id);
-        const row = document.createElement("div");
-        row.className = "player-row";
-        row.innerHTML = `
-          <div>
-            <div class="card-title">${formatPlayerDisplay(p.name, p.is_premium, p.has_crown)}</div>
-            <div class="card-sub">${p.elo} ELO ${p.region ? "· " + p.region : ""}</div>
-          </div>
-          <button class="btn primary" ${sent ? "disabled" : ""}>${sent ? "Yuborildi ✓" : "Taklif"}</button>
-        `;
-        row.querySelector("button").addEventListener("click", async () => {
-          const r = await fetch(`${API_BASE}/api/challenge/send`, {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ from_id: myUserId, to_id: p.user_id, minutes: 5 })
-          });
-          if (r.ok) {
-            sentChallengeIds.add(p.user_id);
-            renderOnlineAndChallenges();
+  function findBotMove() {
+    const moves = [];
+    for (let r1 = 0; r1 < 8; r1++) {
+      for (let c1 = 0; c1 < 8; c1++) {
+        const p = state.board[r1][c1];
+        if (!p || p !== p.toLowerCase()) continue;
+        for (let r2 = 0; r2 < 8; r2++) {
+          for (let c2 = 0; c2 < 8; c2++) {
+            if (r1 === r2 && c1 === c2) continue;
+            const target = state.board[r2][c2];
+            if (target && target === target.toLowerCase()) continue;
+            moves.push({ fromR: r1, fromC: c1, toR: r2, toC: c2, capture: Boolean(target) });
           }
-        });
-        listEl.appendChild(row);
-      });
+        }
+      }
     }
+    if (!moves.length) return null;
+    const captures = moves.filter((m) => m.capture);
+    if (captures.length && state.botLevel >= 2) {
+      return captures[Math.floor(Math.random() * captures.length)];
+    }
+    return moves[Math.floor(Math.random() * moves.length)];
+  }
 
-    const incBox = document.getElementById("incomingBox");
-    const incList = document.getElementById("incomingList");
-    if (!incomingChallenges.length) {
-      incBox.style.display = "none";
+  async function finishCurrentGame(outcome, oppElo, isOnlineMatch, botLevelPlayed) {
+    if (state.gameFinished) return;
+    state.gameFinished = true;
+    const finishedMatchId = state.onlineMatch && state.onlineMatch.id ? String(state.onlineMatch.id) : null;
+    if (finishedMatchId) {
+      state.dismissedMatchIds.add(finishedMatchId);
+    }
+    stopMatchPolling();
+
+    const labels = {
+      win: "G‘alaba! Natija saqlandi",
+      loss: "Mag‘lubiyat! Natija saqlandi",
+      draw: "Durang! Natija saqlandi",
+    };
+    state.statusText = labels[outcome] || "Partiya yakunlandi";
+    state.mode = "bot";
+    state.onlineMatch = null;
+    state.chatMessages = [];
+
+    try {
+      const data = await apiPost("/api/result", {
+        user_id: myUserId,
+        match_id: finishedMatchId,
+        outcome,
+        opp_elo: oppElo || 1500,
+        is_online_match: Boolean(isOnlineMatch),
+        bot_level_played: botLevelPlayed || null,
+      });
+      if (data.me) {
+        state.me = { ...state.me, ...data.me };
+      }
+    } catch (err) {
+      console.error(err);
+    }
+    renderAll();
+  }
+
+  async function handleSquareClick(r, c) {
+    if (state.gameFinished) return;
+
+    if (state.mode === "online") {
+      if (!state.onlineMatch || state.onlineMatch.status !== "active") return;
+      if (state.turn !== state.myOnlineColor) {
+        state.statusText = "Raqibning yurishini kuting...";
+        renderGameScreen();
+        return;
+      }
+    } else if (state.turn !== "w") {
       return;
     }
-    incBox.style.display = "block";
-    incList.innerHTML = "";
-    incomingChallenges.forEach(c => {
-      const row = document.createElement("div");
-      row.className = "player-row";
-      row.innerHTML = `
-        <div>
-          <div class="card-title">${formatPlayerDisplay(c.from_name, c.from_is_premium, c.from_has_crown)}</div>
-          <div class="card-sub">${c.from_elo} ELO · ${c.minutes}m</div>
-        </div>
-        <div style="display:flex;gap:6px;">
-          <button class="btn primary" data-a="accept">Qabul</button>
-          <button class="btn danger" data-a="decline">Rad</button>
-        </div>
-      `;
-      row.querySelector('[data-a="accept"]').addEventListener("click", () => respondChallenge(c.id, "accept"));
-      row.querySelector('[data-a="decline"]').addEventListener("click", () => respondChallenge(c.id, "decline"));
-      incList.appendChild(row);
-    });
+
+    const clickedPiece = state.board[r][c];
+    const isOwnPiece =
+      clickedPiece &&
+      (state.turn === "w" ? clickedPiece === clickedPiece.toUpperCase() : clickedPiece === clickedPiece.toLowerCase());
+
+    if (state.selected) {
+      const { r: r1, c: c1 } = state.selected;
+      if (r1 === r && c1 === c) {
+        state.selected = null;
+        renderGameScreen();
+        return;
+      }
+      if (isOwnPiece) {
+        state.selected = { r, c };
+        renderGameScreen();
+        return;
+      }
+      const moved = applyMoveOnBoard(r1, c1, r, c);
+      if (!moved) return;
+
+      if (state.mode === "online" && state.onlineMatch) {
+        state.statusText = "Yurish yuborildi — raqib kutilmoqda";
+        renderGameScreen();
+        try {
+          await apiPost("/api/match/move", {
+            match_id: state.onlineMatch.id,
+            user_id: myUserId,
+            fromR: r1,
+            fromC: c1,
+            toR: r,
+            toC: c,
+            label: `${r1},${c1}->${r},${c}`,
+          });
+        } catch (err) {
+          console.error(err);
+        }
+      } else {
+        state.statusText = `Bot #${state.botLevel} o‘ylamoqda...`;
+        renderGameScreen();
+        setTimeout(() => {
+          if (state.gameFinished || state.mode !== "bot") return;
+          const bm = findBotMove();
+          if (bm) {
+            applyMoveOnBoard(bm.fromR, bm.fromC, bm.toR, bm.toC);
+            state.statusText = "Sizning navbatingiz (Oqlar)";
+          } else {
+            finishCurrentGame("win", 1500, false, state.botLevel);
+          }
+          renderGameScreen();
+        }, 320);
+      }
+      return;
+    }
+
+    if (isOwnPiece) {
+      state.selected = { r, c };
+      renderGameScreen();
+    }
   }
 
-  async function respondChallenge(challengeId, action) {
-    const r = await fetch(`${API_BASE}/api/challenge/respond`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ challenge_id: challengeId, user_id: myUserId, action })
-    });
-    const d = await r.json();
-    if (r.ok && action === "accept" && d.match) {
-      attachMatch(d.match);
+  function stopMatchPolling() {
+    if (matchPollTimer) {
+      clearInterval(matchPollTimer);
+      matchPollTimer = null;
     }
-    syncAll();
   }
 
   function attachMatch(match) {
-    if (!match || dismissedMatchIds.has(String(match.id))) return;
-    activeMatch = match;
-    activeBot = null;
-    lastSyncedMoveCount = 0;
-    lastSyncedChatCount = 0;
-    chatMessages = [];
-    const amWhite = Number(match.white_id) === myUserId;
-    myColor = amWhite ? "w" : "b";
-    const oppName = amWhite ? match.black_name : match.white_name;
-    const oppElo = amWhite ? match.black_elo : match.white_elo;
-    const oppPrem = amWhite ? match.black_is_premium : match.white_is_premium;
-    const oppCrown = amWhite ? match.black_has_crown : match.white_has_crown;
+    if (!match || !match.id) return;
+    if (state.dismissedMatchIds.has(String(match.id))) return;
+    if (match.status && match.status !== "active") return;
 
-    document.getElementById("oppTitleLine").innerHTML = formatPlayerDisplay(oppName, oppPrem, oppCrown);
-    document.getElementById("oppMetaLine").textContent = `${oppElo} ELO · Onlayn partiya`;
-    resetBoard();
-    renderAllUI();
-    switchTab("tabGame");
-  }
+    const isNewMatch = !state.onlineMatch || String(state.onlineMatch.id) !== String(match.id);
+    state.mode = "online";
+    state.onlineMatch = match;
+    state.myOnlineColor = Number(match.white_id) === Number(myUserId) ? "w" : "b";
 
-  async function sendMatchChat(text, kind = "text") {
-    const clean = (text || "").trim();
-    if (!clean) return;
-
-    if (!me.is_premium && kind === "text") {
-      const sentTexts = chatMessages.filter(c => Number(c.user_id) === myUserId && c.kind === "text").length;
-      if (sentTexts >= 2) {
-        promptGetPremium("Oddiy o‘yinchiga 2 ta xabar yozish mumkin. 3-xabardan boshlab VIP oling!");
-        return;
-      }
+    if (isNewMatch) {
+      resetLocalBoardForNewGame(
+        state.myOnlineColor === "w"
+          ? "Onlayn partiya boshlandi — Siz Oqlarsiz"
+          : "Onlayn partiya boshlandi — Siz Qoralarsiz"
+      );
+      state.chatMessages = [];
     }
 
-    if (!activeMatch) {
-      chatMessages.push({
+    const moves = Array.isArray(match.moves) ? match.moves : [];
+    state.board = initialBoard();
+    state.turn = "w";
+    state.lastMove = null;
+    for (const mv of moves) {
+      applyMoveOnBoard(Number(mv.fromR), Number(mv.fromC), Number(mv.toR), Number(mv.toC));
+    }
+
+    state.chatMessages = Array.isArray(match.chat) ? match.chat : [];
+    startMatchPolling(match.id);
+    switchTab("game");
+    renderAll();
+  }
+
+  function startMatchPolling(matchId) {
+    stopMatchPolling();
+    matchPollTimer = setInterval(async () => {
+      if (state.dismissedMatchIds.has(String(matchId))) {
+        stopMatchPolling();
+        return;
+      }
+      try {
+        const res = await fetch(`${API_BASE}/api/match/${encodeURIComponent(matchId)}`);
+        if (!res.ok) return;
+        const data = await res.json();
+        const m = data.match;
+        if (!m || m.status !== "active") {
+          state.dismissedMatchIds.add(String(matchId));
+          stopMatchPolling();
+          state.onlineMatch = null;
+          state.mode = "bot";
+          state.chatMessages = [];
+          renderAll();
+          return;
+        }
+        state.onlineMatch = m;
+        const moves = Array.isArray(m.moves) ? m.moves : [];
+        state.board = initialBoard();
+        state.turn = "w";
+        state.lastMove = null;
+        for (const mv of moves) {
+          applyMoveOnBoard(Number(mv.fromR), Number(mv.fromC), Number(mv.toR), Number(mv.toC));
+        }
+        state.chatMessages = Array.isArray(m.chat) ? m.chat : [];
+        if (state.tab === "game") {
+          renderGameScreen();
+        }
+      } catch (err) {
+        console.error(err);
+      }
+    }, 1800);
+  }
+
+  async function syncPresence() {
+    try {
+      const data = await apiPost("/api/presence", {
         user_id: myUserId,
-        sender_name: me.name,
-        has_crown: me.has_crown,
-        kind,
-        text: clean
+        name: defaultName,
+        region: state.me.region || "",
       });
-      document.getElementById("chatInput").value = "";
-      renderChatList();
-      renderAllUI();
-      return;
-    }
-
-    const r = await fetch(`${API_BASE}/api/match/chat`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ match_id: activeMatch.id, user_id: myUserId, text: clean, kind })
-    });
-    if (!r.ok) {
-      const err = await r.json().catch(() => ({}));
-      if (r.status === 403) {
-        promptGetPremium(err.detail || "VIP talab qilinadi");
-      } else {
-        alert(err.detail || "Xabar yuborilmadi");
+      if (data.me) {
+        state.me = { ...state.me, ...data.me };
       }
-      return;
-    }
-    document.getElementById("chatInput").value = "";
-    pollMatchUpdates();
-  }
-
-  function renderChatList() {
-    const box = document.getElementById("chatMessagesBox");
-    if (!chatMessages.length) return;
-    box.innerHTML = chatMessages
-      .map(c => `<div style="margin-bottom:4px;"><b>${c.sender_name}${c.has_crown ? " 👑" : ""}:</b> ${c.text}</div>`)
-      .join("");
-    box.scrollTop = box.scrollHeight;
-  }
-
-  function renderMenuStore() {
-    const premWrap = document.getElementById("premiumPacksWrap");
-    premWrap.innerHTML = "";
-    PREMIUM_PACKS.forEach(pk => {
-      const div = document.createElement("div");
-      div.className = "player-row";
-      div.innerHTML = `
-        <div><div class="card-title">${pk.label}</div><div class="card-sub">${pk.sub}</div></div>
-        <button class="btn gold">Olish</button>
-      `;
-      div.querySelector("button").addEventListener("click", () => requestPayment("prem", pk.code));
-      premWrap.appendChild(div);
-    });
-
-    const coinWrap = document.getElementById("coinPacksWrap");
-    coinWrap.innerHTML = "";
-    COIN_PACKS.forEach(pk => {
-      const div = document.createElement("div");
-      div.className = "player-row";
-      div.innerHTML = `
-        <div><div class="card-title">${pk.label}</div><div class="card-sub">${pk.sub}</div></div>
-        <button class="btn primary">Sotib olish</button>
-      `;
-      div.querySelector("button").addEventListener("click", () => requestPayment("coins", pk.code));
-      coinWrap.appendChild(div);
-    });
-
-    const shopWrap = document.getElementById("shopItemsWrap");
-    shopWrap.innerHTML = "";
-    SHOP_CATALOG.forEach(item => {
-      const owned = (me.owned_items || []).includes(item.key);
-      const isEquipped =
-        me.active_board === item.key ||
-        me.active_pieces === item.key ||
-        me.active_effect === item.key;
-      const div = document.createElement("div");
-      div.className = "player-row";
-      div.innerHTML = `
-        <div>
-          <div class="card-title">${item.title} (${item.price} 🪙)</div>
-          <div class="card-sub">${item.desc}</div>
-        </div>
-        <button class="btn ${owned ? "" : "primary"}"></button>
-      `;
-      const btn = div.querySelector("button");
-      if (isEquipped) {
-        btn.textContent = "Faol ✓";
-        btn.disabled = true;
-      } else if (owned) {
-        btn.textContent = "Tanlash";
-        btn.addEventListener("click", async () => {
-          const r = await fetch(`${API_BASE}/api/shop/equip`, {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ user_id: myUserId, kind: item.kind, item_key: item.key })
-          });
-          const d = await r.json();
-          if (r.ok && d.me) { me = d.me; renderAllUI(); }
-        });
-      } else {
-        btn.textContent = `${item.price} 🪙`;
-        btn.addEventListener("click", async () => {
-          const r = await fetch(`${API_BASE}/api/shop/buy`, {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ user_id: myUserId, item_key: item.key })
-          });
-          const d = await r.json();
-          if (!r.ok) { alert(d.detail || "Xatolik"); return; }
-          if (d.me) { me = d.me; renderAllUI(); }
-        });
+      if (data.pay_card) {
+        state.payCard = data.pay_card;
       }
-      shopWrap.appendChild(div);
-    });
-  }
+      state.onlinePlayers = Array.isArray(data.online_players) ? data.online_players : [];
+      const incoming = Array.isArray(data.incoming_challenges) ? data.incoming_challenges : [];
+      state.incomingChallenges = incoming.filter((c) => !state.handledChallengeIds.has(String(c.id)));
 
-  async function requestPayment(kind, code) {
-    const r = await fetch(`${API_BASE}/api/payment/request`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ user_id: myUserId, user_name: me.name, kind, code })
-    });
-    const d = await r.json();
-    alert(d.message || "So‘rov yuborildi");
-  }
-
-  async function loadTop30() {
-    const wrap = document.getElementById("top30ListWrap");
-    try {
-      const r = await fetch(`${API_BASE}/api/leaderboard`);
-      const d = await r.json();
-      top30Users = d.top30 || [];
-      if (!top30Users.length) {
-        wrap.innerHTML = `<div class="card-sub">Hozircha o‘yinchilar ro‘yxati bo‘sh.</div>`;
-        return;
-      }
-      wrap.innerHTML = top30Users
-        .map((u, i) => `
-          <div class="player-row">
-            <div style="display:flex;align-items:center;">
-              <span class="rank-num">${i + 1}</span>
-              <div>
-                <div class="card-title">${formatPlayerDisplay(u.name, u.is_premium, u.has_crown)}</div>
-                <div class="card-sub">Onlayn g‘alaba: ${u.online_wins} ${u.region ? "· " + u.region : ""}</div>
-              </div>
-            </div>
-            <span class="badge-pill">${u.elo} ELO</span>
-          </div>
-        `)
-        .join("");
-    } catch (_) {
-      wrap.innerHTML = `<div class="card-sub">TOP-30 yuklanmadi.</div>`;
-    }
-  }
-
-  async function syncAll() {
-    try {
-      const r = await fetch(`${API_BASE}/api/presence`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ user_id: myUserId, name: me.full_name, region: me.region })
-      });
-      if (!r.ok) return;
-      const d = await r.json();
-      if (d.me) {
-        me = d.me;
-      }
-      onlinePlayers = d.online_players || [];
-      incomingChallenges = d.incoming_challenges || [];
-
-      if (
-        !activeBot &&
-        !gameOver &&
-        d.active_match &&
-        !dismissedMatchIds.has(String(d.active_match.id)) &&
-        (!activeMatch || String(activeMatch.id) !== String(d.active_match.id))
-      ) {
-        attachMatch(d.active_match);
-      } else {
-        renderAllUI();
-      }
-    } catch (_) {}
-  }
-
-  async function pollMatchUpdates() {
-    if (!activeMatch || gameOver) return;
-    try {
-      const r = await fetch(`${API_BASE}/api/match/${activeMatch.id}`);
-      if (!r.ok) return;
-      const d = await r.json();
-      const m = d.match;
-      if (!m) return;
-
-      if (m.status && m.status !== "active") {
-        dismissedMatchIds.add(String(activeMatch.id));
-        activeMatch = null;
-        gameOver = true;
-        renderAllUI();
-        return;
-      }
-
-      const srvMoves = m.moves || [];
-      if (srvMoves.length > lastSyncedMoveCount) {
-        const fresh = srvMoves.slice(lastSyncedMoveCount);
-        lastSyncedMoveCount = srvMoves.length;
-        for (const mv of fresh) {
-          if (Number(mv.user_id) !== myUserId) {
-            makeChessMove(Number(mv.fromR), Number(mv.fromC), Number(mv.toR), Number(mv.toC), true);
-          }
+      if (data.active_match && data.active_match.status === "active") {
+        const mid = String(data.active_match.id);
+        if (!state.dismissedMatchIds.has(mid) && (!state.onlineMatch || String(state.onlineMatch.id) !== mid)) {
+          attachMatch(data.active_match);
+          return;
         }
       }
-
-      const srvChat = m.chat || [];
-      if (srvChat.length !== lastSyncedChatCount) {
-        lastSyncedChatCount = srvChat.length;
-        chatMessages = srvChat;
-        renderChatList();
-        renderAllUI();
-      }
-    } catch (_) {}
-  }
-
-  document.getElementById("profRegionSelect").addEventListener("change", async e => {
-    const r = await fetch(`${API_BASE}/api/profile/update`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ user_id: myUserId, region: e.target.value })
-    });
-    const d = await r.json();
-    if (r.ok && d.me) { me = d.me; renderAllUI(); }
-  });
-
-  document.getElementById("saveVipProfileBtn").addEventListener("click", async () => {
-    if (!me.is_premium) {
-      promptGetPremium("VIP profil sozlamalari faqat VIP obunachilar uchun!");
-      return;
-    }
-    const r = await fetch(`${API_BASE}/api/profile/update`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        user_id: myUserId,
-        custom_name: document.getElementById("vipCustomNameInput").value,
-        avatar_url: document.getElementById("vipAvatarUrlInput").value,
-        hide_losses: document.getElementById("vipHideLossesCheck").checked
-      })
-    });
-    const d = await r.json();
-    if (!r.ok) { alert(d.detail || "Xatolik"); return; }
-    if (d.me) { me = d.me; renderAllUI(); alert("VIP profil saqlandi!"); }
-  });
-
-  async function startQuickQueue() {
-    document.getElementById("queueStatusText").textContent = "Onlayn raqib qidirilmoqda...";
-    const r = await fetch(`${API_BASE}/api/quick-match`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ user_id: myUserId, minutes: 5 })
-    });
-    const d = await r.json();
-    if (d.matched && d.match) {
-      dismissedMatchIds.delete(String(d.match.id));
-      document.getElementById("queueStatusText").textContent = "Raqib topildi! O‘yin boshlandi.";
-      attachMatch(d.match);
-    } else {
-      document.getElementById("queueStatusText").textContent = "Navbatdasiz — onlayn raqib kutilmoqda...";
+      renderAll();
+    } catch (err) {
+      console.error(err);
     }
   }
 
-  document.getElementById("randomOnlineBtn").addEventListener("click", startQuickQueue);
-  document.getElementById("joinTournamentBtn").addEventListener("click", () => {
-    switchTab("tabGame");
-    startQuickQueue();
-  });
+  async function loadLeaderboard() {
+    try {
+      const res = await fetch(`${API_BASE}/api/leaderboard`);
+      const data = await res.json();
+      if (data.ok && Array.isArray(data.top30)) {
+        state.top30 = data.top30;
+        if (state.tab === "rating") renderRatingScreen();
+      }
+    } catch (err) {
+      console.error(err);
+    }
+  }
 
-  document.getElementById("startBotBtn").addEventListener("click", () => {
-    if (!me.is_premium) {
-      promptGetPremium("Botlar faqat VIP obunachilarga ochiq!");
+  function openPaymentModal(kind, code, title, uzsPrice, bonusText) {
+    state.paymentModal = {
+      kind,
+      code,
+      title,
+      uzsPrice,
+      bonusText,
+      card: state.payCard || PAY_CARD,
+      submitting: false,
+      statusMessage: "",
+    };
+    renderPaymentModal();
+  }
+
+  function closePaymentModal() {
+    state.paymentModal = null;
+    renderPaymentModal();
+  }
+
+  function renderPaymentModal() {
+    const container = document.getElementById("paymentModalRoot");
+    if (!container) return;
+    const pm = state.paymentModal;
+    if (!pm) {
+      container.innerHTML = "";
       return;
     }
-    if (selectedBotLevel > me.unlocked_bot_level) {
-      alert(`Avval ${me.unlocked_bot_level}-bosqich botini yuting.`);
-      return;
-    }
-    if (activeMatch) {
-      dismissedMatchIds.add(String(activeMatch.id));
-    }
-    activeBot = BOT_LEVELS.find(b => b.level === selectedBotLevel) || BOT_LEVELS[0];
-    activeMatch = null;
-    myColor = "w";
-    document.getElementById("oppTitleLine").textContent = `${activeBot.name} (Qora Bot)`;
-    document.getElementById("oppMetaLine").textContent = `${activeBot.elo} ELO · VIP Bot`;
-    resetBoard();
-    renderAllUI();
-    switchTab("tabGame");
-  });
 
-  document.getElementById("inviteFriendBtn").addEventListener("click", () => {
-    const link = `https://t.me/shaxmatarena_bot?startapp=chess_${myUserId}`;
-    const txt = `Shaxmat Arena'da onlayn shaxmat o‘ynaymiz! ${link}`;
-    if (tg && tg.openTelegramLink) {
-      tg.openTelegramLink(`https://t.me/share/url?url=${encodeURIComponent(link)}&text=${encodeURIComponent(txt)}`);
-    } else if (navigator.clipboard) {
-      navigator.clipboard.writeText(txt).catch(() => {});
-      alert("Taklif havolasi nusxalandi!");
-    }
-  });
+    container.innerHTML = `
+      <div style="position:fixed;inset:0;background:rgba(15,23,42,0.58);display:flex;align-items:center;justify-content:center;padding:14px;z-index:120;">
+        <div class="card" style="width:100%;max-width:420px;margin:0;">
+          <div class="section-header">
+            <div class="section-title">💳 Karta orqali to‘lov</div>
+            <button class="btn" id="pmCloseBtn">✕</button>
+          </div>
+          <div class="card-sub" style="margin-top:8px;">
+            Paket: <b>${pm.title}</b> (${pm.bonusText})<br/>
+            To‘lov summasi: <b>${pm.uzsPrice}</b>
+          </div>
+          <div style="margin-top:12px;padding:12px;border-radius:12px;background:#f8fafc;border:1px solid #cbd5e1;">
+            <div style="font-size:11px;color:#64748b;font-weight:700;">UZUM VISA KARTA RAQAMI</div>
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:4px;">
+              <code style="font-size:15px;font-weight:900;color:#0f172a;">${pm.card}</code>
+              <button class="btn" id="pmCopyCardBtn">Nusxalash</button>
+            </div>
+          </div>
+          <div class="card-sub" style="margin-top:10px;">
+            1. Yuqoridagi karta raqamiga <b>${pm.uzsPrice}</b> o‘tkazing.<br/>
+            2. Pastdagi <b>«To‘lov qildim — So‘rov yuborish»</b> tugmasini bosing. Admin tasdiqlagach hisobingiz yangilanadi.
+          </div>
+          ${pm.statusMessage ? `<div class="card-sub" style="color:#059669;font-weight:700;margin-top:8px;">${pm.statusMessage}</div>` : ""}
+          <div style="display:flex;gap:8px;margin-top:12px;">
+            <button class="btn primary" style="flex:1;" id="pmSubmitBtn" ${pm.submitting ? "disabled" : ""}>
+              ${pm.submitting ? "Yuborilmoqda..." : "To‘lov qildim — So‘rov yuborish"}
+            </button>
+            <button class="btn" id="pmCancelBtn">Yopish</button>
+          </div>
+        </div>
+      </div>
+    `;
 
-  document.getElementById("prevMoveBtn").addEventListener("click", () => {
-    if (viewIndex > 0) { viewIndex -= 1; selected = null; renderBoard(); updateHistoryButtons(); }
-  });
-  document.getElementById("nextMoveBtn").addEventListener("click", () => {
-    if (viewIndex < snapshots.length - 1) { viewIndex += 1; selected = null; renderBoard(); updateHistoryButtons(); }
-  });
-  document.getElementById("resignMatchBtn").addEventListener("click", () => {
-    if (!gameOver) endMatch("Siz taslim bo‘ldingiz", "loss");
-  });
-  document.getElementById("resetLocalBoardBtn").addEventListener("click", () => {
-    if (activeMatch) {
-      dismissedMatchIds.add(String(activeMatch.id));
-    }
-    activeMatch = null;
-    activeBot = null;
-    myColor = "w";
-    document.getElementById("oppTitleLine").textContent = "Raqib (Qora)";
-    document.getElementById("oppMetaLine").textContent = "Onlayn yoki mashq doskasi";
-    resetBoard();
-    renderAllUI();
-  });
-
-  document.getElementById("sendChatBtn").addEventListener("click", () => {
-    sendMatchChat(document.getElementById("chatInput").value, "text");
-  });
-
-  document.getElementById("admApplyGrantBtn").addEventListener("click", async () => {
-    const targetId = Number(document.getElementById("admTargetUidInput").value);
-    const coinsVal = Number(document.getElementById("admCoinsInput").value || "0");
-    const premSel = document.getElementById("admPremSelect").value;
-    const premBool = premSel === "true" ? true : premSel === "false" ? false : null;
-    if (!targetId) return;
-
-    const r = await fetch(`${API_BASE}/api/admin/grant`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        admin_id: myUserId,
-        target_user_id: targetId,
-        add_coins: coinsVal,
-        set_premium: premBool
-      })
+    document.getElementById("pmCloseBtn")?.addEventListener("click", closePaymentModal);
+    document.getElementById("pmCancelBtn")?.addEventListener("click", closePaymentModal);
+    document.getElementById("pmCopyCardBtn")?.addEventListener("click", async () => {
+      try {
+        await navigator.clipboard.writeText(pm.card);
+        pm.statusMessage = "Karta raqami nusxalandi!";
+        renderPaymentModal();
+      } catch (_) {}
     });
-    const d = await r.json();
-    if (r.ok && d.target) {
-      document.getElementById("admGrantResultText").textContent =
-        `Saqlandi: ${d.target.name} · ${d.target.coins} 🪙 · VIP: ${d.target.is_premium ? "HA" : "YO‘Q"}`;
-      if (d.target.user_id === myUserId) {
-        me = d.target;
-        renderAllUI();
+
+    document.getElementById("pmSubmitBtn")?.addEventListener("click", async () => {
+      if (pm.submitting) return;
+      pm.submitting = true;
+      pm.statusMessage = "";
+      renderPaymentModal();
+      try {
+        const res = await apiPost("/api/payment/request", {
+          user_id: myUserId,
+          user_name: state.me.name,
+          kind: pm.kind,
+          code: pm.code,
+        });
+        pm.submitting = false;
+        pm.statusMessage = res.message || "So‘rov adminga yuborildi! Tasdiqlangach hisobingiz yangilanadi.";
+        renderPaymentModal();
+      } catch (err) {
+        pm.submitting = false;
+        pm.statusMessage = err.message || "Xatolik yuz berdi";
+        renderPaymentModal();
+      }
+    });
+  }
+
+  function renderGameScreen() {
+    const sec = document.getElementById("screen-game");
+    if (!sec) return;
+    const me = state.me;
+    const theme = BOARD_THEMES[me.active_board] || BOARD_THEMES.board_wood;
+    const pieceStyle = me.active_pieces || "pieces_classic";
+
+    let boardSquaresHtml = "";
+    for (let r = 0; r < 8; r++) {
+      for (let c = 0; c < 8; c++) {
+        const isLight = (r + c) % 2 === 0;
+        const sqBg = isLight ? theme.light : theme.dark;
+        const isSel = state.selected && state.selected.r === r && state.selected.c === c;
+        const isLast =
+          state.lastMove &&
+          ((state.lastMove.fromR === r && state.lastMove.fromC === c) ||
+            (state.lastMove.toR === r && state.lastMove.toC === c));
+        const piece = state.board[r][c];
+        const classes = ["sq", isLight ? "light" : "dark"];
+        if (isSel) classes.push("selected");
+        if (isLast) classes.push("last-move");
+
+        boardSquaresHtml += `
+          <div class="${classes.join(" ")}" style="background:${sqBg};" data-r="${r}" data-c="${c}">
+            ${piece ? `<div class="chess-piece">${pieceSvg(piece, pieceStyle)}</div>` : ""}
+          </div>
+        `;
       }
     }
-  });
 
-  const urlTab = new URLSearchParams(window.location.search).get("tab");
-  if (urlTab === "game") switchTab("tabGame");
-  else if (urlTab === "rating") switchTab("tabRating");
-  else if (urlTab === "menu") switchTab("tabMenu");
+    const oppLabel =
+      state.mode === "online" && state.onlineMatch
+        ? `${state.myOnlineColor === "w" ? state.onlineMatch.black_name : state.onlineMatch.white_name} • Onlayn partiya`
+        : `Bot #${state.botLevel} • Shaxmat`;
 
-  resetBoard();
-  renderAllUI();
-  syncAll();
-  setInterval(syncAll, 4000);
-  setInterval(pollMatchUpdates, 1500);
+    const challengesHtml = state.incomingChallenges.length
+      ? `
+        <div class="card">
+          <div class="section-title">📩 Kiruvchi takliflar (bir martalik)</div>
+          ${state.incomingChallenges
+            .map(
+              (ch) => `
+              <div class="player-row">
+                <div>
+                  <div class="card-title">${ch.from_name}${ch.from_has_crown ? '<span class="crown-badge">👑</span>' : ""}</div>
+                  <div class="card-sub">${ch.from_elo} ELO • ${ch.minutes} daqiqa</div>
+                </div>
+                <div style="display:flex;gap:6px;">
+                  <button class="btn primary" data-ch-accept="${ch.id}">Qabul</button>
+                  <button class="btn danger" data-ch-decline="${ch.id}">Rad</button>
+                </div>
+              </div>
+            `
+            )
+            .join("")}
+        </div>
+      `
+      : "";
+
+    const onlineListHtml = state.onlinePlayers.length
+      ? state.onlinePlayers
+          .map(
+            (p) => `
+            <div class="player-row">
+              <div>
+                <div class="card-title">${p.name}${p.has_crown ? '<span class="crown-badge">👑</span>' : ""} ${p.is_premium ? '<span class="vip-pill">PREMIUM</span>' : ""}</div>
+                <div class="card-sub">${p.elo} ELO • ${p.rank_title || "Yangi"}</div>
+              </div>
+              <button class="btn primary" data-challenge-user="${p.user_id}">Taklif</button>
+            </div>
+          `
+          )
+          .join("")
+      : `<div class="card-sub">Hozircha boshqa onlayn o‘yinchilar ko‘rinmadi.</div>`;
+
+    const chatListHtml = state.chatMessages.length
+      ? state.chatMessages
+          .map(
+            (m) => `
+            <div class="player-row" style="padding:6px 0;">
+              <div>
+                <span class="card-title">${m.sender_name}${m.has_crown ? '<span class="crown-badge">👑</span>' : ""}:</span>
+                <span class="card-sub" style="margin-left:4px;font-size:${m.kind === "sticker" ? "18px" : "12px"};">${m.text}</span>
+              </div>
+            </div>
+          `
+          )
+          .join("")
+      : `<div class="card-sub">Partiya chati bo‘sh.</div>`;
+
+    sec.innerHTML = `
+      <div class="random-game-card">
+        <div class="section-header">
+          <div>
+            <div style="font-size:15px;font-weight:800;">⚡ Tasodifiy o‘yin</div>
+            <div style="font-size:12px;opacity:0.92;margin-top:3px;">Bosib onlayn shaxmat o‘yiniga kiring — raqib topilsa doska darhol ochiladi!</div>
+          </div>
+          <span class="badge-pill">${me.elo} ELO</span>
+        </div>
+        <div style="display:flex;gap:8px;margin-top:12px;">
+          <button class="btn" style="flex:1;" id="quickMatchBtn">${state.quickMatchSearching ? "Raqib qidirilmoqda..." : "⚡ Tasodifiy o‘yin"}</button>
+          <button class="btn" id="shareInviteBtn">Do‘stni chaqirish</button>
+        </div>
+      </div>
+
+      ${challengesHtml}
+
+      <div class="card">
+        <div class="section-header">
+          <div class="section-title">🟢 Onlayn o‘yinchilar</div>
+          <span class="badge-pill">${state.onlinePlayers.length} online</span>
+        </div>
+        <div style="margin-top:6px;">${onlineListHtml}</div>
+      </div>
+
+      <div class="board-wrap">
+        <div class="board" id="chessBoard">${boardSquaresHtml}</div>
+      </div>
+
+      <div class="card" style="padding:10px 12px;">
+        <div class="section-header">
+          <div>
+            <div class="card-title">${oppLabel}</div>
+            <div class="card-sub">${state.statusText}</div>
+          </div>
+          <button class="btn" id="flipOrResetBtn">Yangi partiya</button>
+        </div>
+      </div>
+
+      <div class="actions-4">
+        <button class="btn primary" id="resWinBtn">Yutdim</button>
+        <button class="btn" id="resDrawBtn">Durang</button>
+        <button class="btn danger" id="resSurrenderBtn">Taslim</button>
+        <button class="btn" id="resNewBotBtn">Yangi</button>
+      </div>
+
+      <div class="card">
+        <div class="section-header">
+          <div class="card-title">💬 Partiya chati & Stikerlar</div>
+          <span class="badge-pill">${me.is_premium ? "VIP cheksiz" : "Oddiy: 2 matn"}</span>
+        </div>
+        <div style="margin-top:8px;">${chatListHtml}</div>
+        <div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap;">
+          ${STICKERS.map((st) => `<button class="btn" data-sticker="${st}">${st}</button>`).join("")}
+        </div>
+        <div style="display:flex;gap:6px;margin-top:8px;">
+          <input class="field-input" style="margin-top:0;flex:1;" id="chatInput" placeholder="Xabar yozing..." />
+          <button class="btn primary" id="chatSendBtn">Yuborish</button>
+        </div>
+      </div>
+    `;
+
+    sec.querySelectorAll(".sq").forEach((sq) => {
+      sq.addEventListener("click", () => {
+        handleSquareClick(Number(sq.dataset.r), Number(sq.dataset.c));
+      });
+    });
+
+    document.getElementById("quickMatchBtn")?.addEventListener("click", async () => {
+      state.quickMatchSearching = true;
+      renderGameScreen();
+      try {
+        const res = await apiPost("/api/quick-match", { user_id: myUserId, minutes: 5 });
+        state.quickMatchSearching = false;
+        if (res.matched && res.match) {
+          attachMatch(res.match);
+        } else {
+          state.statusText = "Navbatga qo‘shildingiz — boshqa o‘yinchi kutilmoqda";
+          renderGameScreen();
+        }
+      } catch (err) {
+        state.quickMatchSearching = false;
+        state.statusText = err.message;
+        renderGameScreen();
+      }
+    });
+
+    document.getElementById("shareInviteBtn")?.addEventListener("click", () => {
+      const shareUrl = `${API_BASE}/chess.html?invite_from=${myUserId}`;
+      if (tg && typeof tg.openTelegramLink === "function") {
+        tg.openTelegramLink(`https://t.me/share/url?url=${encodeURIComponent(shareUrl)}&text=${encodeURIComponent("Shaxmat Arenada o‘ynaymizmi?")}`);
+      } else {
+        navigator.clipboard?.writeText(shareUrl).catch(() => {});
+        state.statusText = "Taklif havolasi nusxalandi!";
+        renderGameScreen();
+      }
+    });
+
+    sec.querySelectorAll("[data-challenge-user]").forEach((btn) => {
+      btn.addEventListener("click", async () => {
+        const toId = Number(btn.dataset.challengeUser);
+        try {
+          await apiPost("/api/challenge/send", { from_id: myUserId, to_id: toId, minutes: 5 });
+          state.statusText = `O‘yinchi #${toId} ga bir martalik taklif yuborildi!`;
+          renderGameScreen();
+        } catch (err) {
+          state.statusText = err.message;
+          renderGameScreen();
+        }
+      });
+    });
+
+    sec.querySelectorAll("[data-ch-accept]").forEach((btn) => {
+      btn.addEventListener("click", async () => {
+        const chId = String(btn.dataset.chAccept);
+        state.handledChallengeIds.add(chId);
+        state.incomingChallenges = state.incomingChallenges.filter((c) => String(c.id) !== chId);
+        try {
+          const res = await apiPost("/api/challenge/respond", {
+            challenge_id: chId,
+            user_id: myUserId,
+            action: "accept",
+          });
+          if (res.match) {
+            attachMatch(res.match);
+          } else {
+            renderGameScreen();
+          }
+        } catch (err) {
+          state.statusText = err.message;
+          renderGameScreen();
+        }
+      });
+    });
+
+    sec.querySelectorAll("[data-ch-decline]").forEach((btn) => {
+      btn.addEventListener("click", async () => {
+        const chId = String(btn.dataset.chDecline);
+        state.handledChallengeIds.add(chId);
+        state.incomingChallenges = state.incomingChallenges.filter((c) => String(c.id) !== chId);
+        renderGameScreen();
+        try {
+          await apiPost("/api/challenge/respond", {
+            challenge_id: chId,
+            user_id: myUserId,
+            action: "decline",
+          });
+        } catch (err) {
+          console.error(err);
+        }
+      });
+    });
+
+    document.getElementById("flipOrResetBtn")?.addEventListener("click", () => startBotGame(state.botLevel));
+    document.getElementById("resNewBotBtn")?.addEventListener("click", () => startBotGame(state.botLevel));
+    document.getElementById("resWinBtn")?.addEventListener("click", () => {
+      const isOn = state.mode === "online" && Boolean(state.onlineMatch);
+      const oppElo = isOn
+        ? state.myOnlineColor === "w"
+          ? state.onlineMatch.black_elo
+          : state.onlineMatch.white_elo
+        : (BOT_LEVELS.find((b) => b.level === state.botLevel) || { elo: 1500 }).elo;
+      finishCurrentGame("win", oppElo, isOn, isOn ? null : state.botLevel);
+    });
+    document.getElementById("resDrawBtn")?.addEventListener("click", () => {
+      const isOn = state.mode === "online" && Boolean(state.onlineMatch);
+      finishCurrentGame("draw", 1500, isOn, null);
+    });
+    document.getElementById("resSurrenderBtn")?.addEventListener("click", () => {
+      const isOn = state.mode === "online" && Boolean(state.onlineMatch);
+      finishCurrentGame("loss", 1500, isOn, null);
+    });
+
+    sec.querySelectorAll("[data-sticker]").forEach((btn) => {
+      btn.addEventListener("click", async () => {
+        const sticker = btn.dataset.sticker;
+        if (!state.mode || state.mode !== "online" || !state.onlineMatch) {
+          state.chatMessages.push({
+            user_id: myUserId,
+            sender_name: state.me.name,
+            has_crown: state.me.has_crown,
+            kind: "sticker",
+            text: sticker,
+          });
+          renderGameScreen();
+          return;
+        }
+        try {
+          const res = await apiPost("/api/match/chat", {
+            match_id: state.onlineMatch.id,
+            user_id: myUserId,
+            text: sticker,
+            kind: "sticker",
+          });
+          if (Array.isArray(res.chat)) state.chatMessages = res.chat;
+          renderGameScreen();
+        } catch (err) {
+          state.statusText = err.message;
+          renderGameScreen();
+        }
+      });
+    });
+
+    document.getElementById("chatSendBtn")?.addEventListener("click", async () => {
+      const inp = document.getElementById("chatInput");
+      const txt = (inp && inp.value ? inp.value : "").trim();
+      if (!txt) return;
+      if (inp) inp.value = "";
+
+      if (state.mode !== "online" || !state.onlineMatch) {
+        state.chatMessages.push({
+          user_id: myUserId,
+          sender_name: state.me.name,
+          has_crown: state.me.has_crown,
+          kind: "text",
+          text: txt,
+        });
+        renderGameScreen();
+        return;
+      }
+
+      try {
+        const res = await apiPost("/api/match/chat", {
+          match_id: state.onlineMatch.id,
+          user_id: myUserId,
+          text: txt,
+          kind: "text",
+        });
+        if (Array.isArray(res.chat)) state.chatMessages = res.chat;
+        renderGameScreen();
+      } catch (err) {
+        state.statusText = err.message;
+        renderGameScreen();
+      }
+    });
+  }
+
+  function renderPreviewBoardHtml(lightHex, darkHex, pieceStyle, boardTitle) {
+    const sampleRowTop = ["r", "n", "b", "q", "k", "b", "n", "r"];
+    const sampleRowBot = ["P", "P", "P", "P", "P", "P", "P", "P"];
+    const rows = [
+      sampleRowTop,
+      ["", "", "", "", "", "", "", ""],
+      ["", "", "", "", "", "", "", ""],
+      sampleRowBot,
+    ];
+    let cells = "";
+    for (let r = 0; r < rows.length; r++) {
+      for (let c = 0; c < 8; c++) {
+        const isLight = (r + c) % 2 === 0;
+        const p = rows[r][c];
+        cells += `
+          <div style="aspect-ratio:1/1;background:${isLight ? lightHex : darkHex};display:flex;align-items:center;justify-content:center;overflow:hidden;">
+            ${p ? `<div style="width:86%;height:86%;">${pieceSvg(p, pieceStyle)}</div>` : ""}
+          </div>
+        `;
+      }
+    }
+    return `
+      <div style="border:1px solid #e2e8f0;border-radius:12px;padding:8px;background:#f8fafc;">
+        <div style="font-size:11px;font-weight:800;margin-bottom:6px;color:#0f172a;">${boardTitle}</div>
+        <div style="display:grid;grid-template-columns:repeat(8,minmax(0,1fr));border-radius:6px;overflow:hidden;">
+          ${cells}
+        </div>
+      </div>
+    `;
+  }
+
+  function renderMenuScreen() {
+    const sec = document.getElementById("screen-menu");
+    if (!sec) return;
+    const me = state.me;
+    const owned = new Set(me.owned_items || ["board_wood"]);
+
+    sec.innerHTML = `
+      <div class="tourney-hero">
+        <div style="font-size:16px;font-weight:900;">👑 VIP PREMIUM NIMA BERADI?</div>
+        <div style="font-size:12px;opacity:0.94;margin-top:6px;line-height:1.45;">
+          • <b>Erkin ism</b> va profil ostida <b>PREMIUM</b> yorlig‘i<br/>
+          • <b>Shaxsiy profil rasmi</b> (oltin ramka bilan)<br/>
+          • <b>Mag‘lubiyat sonini yashirish</b> imkoniyati<br/>
+          • <b>+500 / +1500 🪙 bonus tanga</b> va <b>10 bosqichli VIP botlar</b><br/>
+          • Chatda <b>cheksiz xabar</b> va <b>VIP stikerlar</b>
+        </div>
+        <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-top:12px;">
+          ${PREMIUM_PLANS.map(
+            (pl) => `
+              <div style="background:rgba(255,255,255,0.16);border-radius:14px;padding:10px;">
+                <div style="font-size:13px;font-weight:800;">${pl.title}</div>
+                <div style="font-size:11px;opacity:0.92;margin-top:2px;">+${pl.bonusCoins} 🪙 bonus</div>
+                <div style="font-size:13px;font-weight:900;margin-top:6px;">${pl.uzs}</div>
+                <button class="btn gold" style="width:100%;margin-top:8px;" data-buy-prem="${pl.code}">Olish</button>
+              </div>
+            `
+          ).join("")}
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="section-header">
+          <div class="section-title">♟ Doska va Shaxmat donalari qanday o‘zgaradi?</div>
+          <span class="badge-pill">Ko‘rgazma</span>
+        </div>
+        <div class="card-sub">
+          VIP va 100 🪙 do‘kon uslublari tanlanganda doska ranglari va oq-qora donalar chizilishi shunday o‘zgaradi:
+        </div>
+        <div style="display:grid;grid-template-columns:1fr;gap:10px;margin-top:10px;">
+          ${renderPreviewBoardHtml("#f3ead8", "#b58863", "pieces_classic", "Klassik Doska + Klassik Donolar")}
+          ${renderPreviewBoardHtml("#f0f7f2", "#0d9466", "pieces_gold", "Zumrad Doska + Oltin Ramkali Donolar")}
+          ${renderPreviewBoardHtml("#e2e8f0", "#334155", "pieces_neon", "Qirollik Tungi Doska + Turnir Donolari")}
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="section-header">
+          <div class="section-title">🪙 Tanga paketlari</div>
+          <span class="badge-pill">Balans: ${me.coins} 🪙</span>
+        </div>
+        ${COIN_PACKAGES.map(
+          (pkg) => `
+            <div class="player-row">
+              <div>
+                <div class="card-title">+${pkg.coins} 🪙 Tanga</div>
+                <div class="card-sub">Narxi: ${pkg.uzs}</div>
+              </div>
+              <button class="btn primary" data-buy-coins="${pkg.code}">Sotib olish</button>
+            </div>
+          `
+        ).join("")}
+      </div>
+
+      <div class="card">
+        <div class="section-header">
+          <div class="section-title">🛍 100 🪙 Uslublar Do‘koni</div>
+          <span class="badge-pill">${me.coins} 🪙</span>
+        </div>
+        ${SHOP_ITEMS.map((it) => {
+          const isOwned = owned.has(it.key);
+          const isEquipped =
+            (it.kind === "board" && me.active_board === it.key) ||
+            (it.kind === "pieces" && me.active_pieces === it.key) ||
+            (it.kind === "effect" && me.active_effect === it.key);
+          return `
+            <div class="player-row">
+              <div>
+                <div class="card-title">${it.title}</div>
+                <div class="card-sub">${it.price} 🪙 • ${it.kind}</div>
+              </div>
+              ${
+                isEquipped
+                  ? `<span class="badge-pill">Faol</span>`
+                  : isOwned
+                  ? `<button class="btn" data-equip-kind="${it.kind}" data-equip-key="${it.key}">Tanlash</button>`
+                  : `<button class="btn primary" data-shop-buy="${it.key}">100 🪙</button>`
+              }
+            </div>
+          `;
+        }).join("")}
+      </div>
+    `;
+
+    sec.querySelectorAll("[data-buy-prem]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const pl = PREMIUM_PLANS.find((x) => x.code === btn.dataset.buyPrem);
+        if (pl) openPaymentModal("prem", pl.code, pl.title, pl.uzs, `+${pl.bonusCoins} 🪙 bonus`);
+      });
+    });
+
+    sec.querySelectorAll("[data-buy-coins]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const pkg = COIN_PACKAGES.find((x) => x.code === btn.dataset.buyCoins);
+        if (pkg) openPaymentModal("coins", pkg.code, `${pkg.coins} 🪙 Tanga paketi`, pkg.uzs, `${pkg.coins} 🪙`);
+      });
+    });
+
+    sec.querySelectorAll("[data-shop-buy]").forEach((btn) => {
+      btn.addEventListener("click", async () => {
+        try {
+          const res = await apiPost("/api/shop/buy", { user_id: myUserId, item_key: btn.dataset.shopBuy });
+          if (res.me) state.me = { ...state.me, ...res.me };
+          renderAll();
+        } catch (err) {
+          alert(err.message);
+        }
+      });
+    });
+
+    sec.querySelectorAll("[data-equip-key]").forEach((btn) => {
+      btn.addEventListener("click", async () => {
+        try {
+          const res = await apiPost("/api/shop/equip", {
+            user_id: myUserId,
+            kind: btn.dataset.equipKind,
+            item_key: btn.dataset.equipKey,
+          });
+          if (res.me) state.me = { ...state.me, ...res.me };
+          renderAll();
+        } catch (err) {
+          alert(err.message);
+        }
+      });
+    });
+  }
+
+  function renderBotScreen() {
+    const sec = document.getElementById("screen-bot");
+    if (!sec) return;
+    const me = state.me;
+    const unlocked = me.is_premium ? 10 : Math.max(1, Number(me.unlocked_bot_level || 1));
+
+    sec.innerHTML = `
+      <div class="card">
+        <div class="section-header">
+          <div class="section-title">🤖 10 Bosqichli Shaxmat Botlar</div>
+          <span class="badge-pill">${me.is_premium ? "VIP: 1–10 ochiq" : `Ochiq: ${unlocked}-bot`}</span>
+        </div>
+        <div class="card-sub">Botni tanlang va darhol o‘ynashni boshlang:</div>
+        <div class="bot-grid">
+          ${BOT_LEVELS.map((b) => {
+            const isLocked = !me.is_premium && b.level > unlocked;
+            const isSel = state.botLevel === b.level;
+            return `
+              <button class="bot-card-btn ${isSel ? "selected" : ""} ${isLocked ? "locked" : ""}" data-bot-lvl="${b.level}">
+                <div class="card-title">${b.title} ${isLocked ? "🔒" : ""}</div>
+                <div class="card-sub">${b.elo} ELO</div>
+              </button>
+            `;
+          }).join("")}
+        </div>
+        <button class="btn primary" style="width:100%;margin-top:12px;" id="startSelectedBotBtn">
+          Bot #${state.botLevel} bilan o‘yinni boshlash
+        </button>
+      </div>
+    `;
+
+    sec.querySelectorAll("[data-bot-lvl]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const lvl = Number(btn.dataset.botLvl);
+        if (!state.me.is_premium && lvl > unlocked) {
+          alert("Ushbu bot VIP obuna yoki oldingi botni yutish orqali ochiladi.");
+          return;
+        }
+        state.botLevel = lvl;
+        renderBotScreen();
+      });
+    });
+
+    document.getElementById("startSelectedBotBtn")?.addEventListener("click", () => {
+      startBotGame(state.botLevel);
+    });
+  }
+
+  function renderRatingScreen() {
+    const sec = document.getElementById("screen-rating");
+    if (!sec) return;
+    const list = state.top30.length ? state.top30 : [state.me];
+
+    sec.innerHTML = `
+      <div class="top30-banner">
+        <div style="font-size:16px;font-weight:900;">🏆 Yagona Reyting TOP-30</div>
+        <div style="font-size:12px;opacity:0.95;margin-top:4px;">Boshlang‘ich reyting: 1500 ELO • 30 onlayn g‘alaba = 👑 Toj</div>
+      </div>
+      <div class="card">
+        ${list
+          .map(
+            (u, idx) => `
+            <div class="player-row">
+              <div style="display:flex;align-items:center;">
+                <span class="rank-num">${idx + 1}</span>
+                <div>
+                  <div class="card-title">${u.name}${u.has_crown ? '<span class="crown-badge">👑</span>' : ""} ${u.is_premium ? '<span class="vip-pill">PREMIUM</span>' : ""}</div>
+                  <div class="card-sub">${u.rank_title || "Yangi"} • ${u.online_wins || 0} g‘alaba</div>
+                </div>
+              </div>
+              <span class="badge-pill">${u.elo} ELO</span>
+            </div>
+          `
+          )
+          .join("")}
+      </div>
+    `;
+  }
+
+  function renderProfileScreen() {
+    const sec = document.getElementById("screen-profile");
+    if (!sec) return;
+    const me = state.me;
+    const initialLetter = (me.name || "S").trim().charAt(0).toUpperCase() || "S";
+    const lossesText = me.hide_losses === null || me.online_losses === null ? "Yashirin" : String(me.online_losses);
+
+    sec.innerHTML = `
+      <div class="profile-banner">
+        <div class="avatar-circle ${me.is_premium ? "vip-ring" : ""}">
+          ${me.avatar_url ? `<img src="${me.avatar_url}" alt="avatar" />` : initialLetter}
+        </div>
+        <div style="font-size:17px;font-weight:900;">
+          [${me.rank_title || "Yangi"}] ${me.name}${me.has_crown ? '<span class="crown-badge">👑</span>' : ""}
+        </div>
+        ${me.is_premium ? `<div class="vip-pill">PREMIUM</div>` : `<div style="font-size:12px;opacity:0.9;margin-top:4px;">Oddiy o‘yinchi</div>`}
+        <div style="font-size:12px;opacity:0.92;margin-top:6px;">
+          Tojgacha yana ${me.wins_to_crown} ta onlayn g‘alaba (${me.online_wins}/30)
+        </div>
+        <div style="font-size:12px;opacity:0.9;margin-top:3px;">📍 ${me.region || "Viloyat tanlanmagan"} • ${me.elo} ELO</div>
+      </div>
+
+      <div class="card">
+        <div class="mini-stats-4">
+          <div class="mini-stat-box"><div class="mini-stat-val">${me.elo}</div><div class="mini-stat-lbl">REY-TING</div></div>
+          <div class="mini-stat-box"><div class="mini-stat-val">${me.online_wins}</div><div class="mini-stat-lbl">G‘ALABA</div></div>
+          <div class="mini-stat-box"><div class="mini-stat-val">${lossesText}</div><div class="mini-stat-lbl">MAG‘LUBIYAT</div></div>
+          <div class="mini-stat-box"><div class="mini-stat-val">${me.coins} 🪙</div><div class="mini-stat-lbl">TANGA</div></div>
+        </div>
+
+        <div style="margin-top:14px;">
+          <label class="card-title">Viloyat</label>
+          <select class="field-input" id="profRegionSelect">
+            <option value="">Viloyatni tanlang</option>
+            ${REGIONS.map((rg) => `<option value="${rg}" ${me.region === rg ? "selected" : ""}>${rg}</option>`).join("")}
+          </select>
+        </div>
+
+        <div style="margin-top:12px;padding-top:12px;border-top:1px solid #f1f5f9;">
+          <div class="card-title">💎 VIP Profil sozlamalari</div>
+          <div class="card-sub">${me.is_premium ? "VIP faol — ism, rasm va mag‘lubiyatni boshqarishingiz mumkin." : "Faqat VIP obunachilar uchun faol."}</div>
+          <input class="field-input" id="profCustomName" placeholder="VIP ism (faqat VIP uchun)" value="${me.custom_name || ""}" ${me.is_premium ? "" : "disabled"} />
+          <input class="field-input" id="profAvatarUrl" placeholder="Profil rasmi URL manzili (faqat VIP uchun)" value="${me.avatar_url || ""}" ${me.is_premium ? "" : "disabled"} />
+          <label style="display:flex;align-items:center;gap:8px;margin-top:10px;font-size:12px;font-weight:700;">
+            <input type="checkbox" id="profHideLosses" ${me.hide_losses ? "checked" : ""} ${me.is_premium ? "" : "disabled"} />
+            <span>Mag‘lubiyatlar sonini yashirish (VIP)</span>
+          </label>
+        </div>
+
+        <button class="btn primary" style="width:100%;margin-top:12px;" id="saveProfileBtn">Saqlash</button>
+      </div>
+    `;
+
+    document.getElementById("saveProfileBtn")?.addEventListener("click", async () => {
+      const regionVal = document.getElementById("profRegionSelect")?.value || "";
+      const customVal = document.getElementById("profCustomName")?.value || "";
+      const avatarVal = document.getElementById("profAvatarUrl")?.value || "";
+      const hideVal = Boolean(document.getElementById("profHideLosses")?.checked);
+
+      try {
+        const payload = { user_id: myUserId, region: regionVal };
+        if (state.me.is_premium) {
+          payload.custom_name = customVal;
+          payload.avatar_url = avatarVal;
+          payload.hide_losses = hideVal;
+        }
+        const res = await apiPost("/api/profile/update", payload);
+        if (res.me) state.me = { ...state.me, ...res.me };
+        alert("Profil saqlandi!");
+        renderAll();
+      } catch (err) {
+        alert(err.message);
+      }
+    });
+  }
+
+  function renderAll() {
+    renderGameScreen();
+    renderMenuScreen();
+    renderBotScreen();
+    renderRatingScreen();
+    renderProfileScreen();
+    renderPaymentModal();
+  }
+
+  renderAppShell();
+  renderAll();
+  syncPresence();
+  loadLeaderboard();
+
+  presenceTimer = setInterval(syncPresence, 4000);
 })();
