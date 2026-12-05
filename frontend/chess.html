@@ -5,7 +5,412 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Shaxmat Arena</title>
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
-  <link rel="stylesheet" href="./style.css?v=6" />
+  <style>
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: #eef2f7;
+      color: #0f172a;
+      padding-bottom: 82px;
+    }
+
+    .app {
+      max-width: 480px;
+      margin: 0 auto;
+      padding: 12px 12px 24px;
+    }
+
+    .screen {
+      display: none;
+    }
+
+    .screen.active {
+      display: block;
+    }
+
+    .card {
+      background: #ffffff;
+      border-radius: 18px;
+      padding: 14px;
+      margin-bottom: 12px;
+      box-shadow: 0 4px 16px rgba(15, 23, 42, 0.06);
+    }
+
+    .section-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .section-title {
+      font-size: 16px;
+      font-weight: 800;
+    }
+
+    .card-title {
+      font-size: 14px;
+      font-weight: 700;
+    }
+
+    .card-sub {
+      font-size: 12px;
+      color: #64748b;
+      margin-top: 3px;
+      line-height: 1.4;
+    }
+
+    .badge-pill {
+      background: #eef2ff;
+      color: #4338ca;
+      font-size: 11px;
+      font-weight: 800;
+      padding: 4px 10px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+
+    .vip-pill {
+      background: linear-gradient(135deg, #f59e0b, #ea580c);
+      color: #ffffff;
+      font-size: 10px;
+      font-weight: 900;
+      letter-spacing: 0.6px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      display: inline-block;
+      margin-top: 4px;
+    }
+
+    .crown-badge {
+      font-size: 14px;
+      margin-left: 3px;
+    }
+
+    .profile-banner {
+      background: linear-gradient(135deg, #5b21b6, #7e22ce, #2563eb);
+      color: #ffffff;
+      border-radius: 22px;
+      padding: 20px 14px;
+      text-align: center;
+      margin-bottom: 12px;
+      box-shadow: 0 10px 24px rgba(91, 33, 182, 0.25);
+    }
+
+    .avatar-circle {
+      width: 78px;
+      height: 78px;
+      border-radius: 50%;
+      margin: 0 auto 10px;
+      background: rgba(255, 255, 255, 0.2);
+      border: 3px solid rgba(255, 255, 255, 0.7);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 30px;
+      font-weight: 900;
+      overflow: hidden;
+    }
+
+    .avatar-circle.vip-ring {
+      border-color: #fbbf24;
+      box-shadow: 0 0 0 4px rgba(251, 191, 36, 0.45);
+    }
+
+    .avatar-circle img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .mini-stats-4 {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      margin-top: 12px;
+    }
+
+    .mini-stat-box {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 12px;
+      padding: 8px 4px;
+      text-align: center;
+    }
+
+    .mini-stat-val {
+      font-size: 13px;
+      font-weight: 800;
+    }
+
+    .mini-stat-lbl {
+      font-size: 10px;
+      color: #64748b;
+      margin-top: 2px;
+    }
+
+    .random-game-card {
+      background: linear-gradient(135deg, #1d4ed8, #2563eb, #4f46e5);
+      color: #ffffff;
+      border-radius: 20px;
+      padding: 16px;
+      margin-bottom: 12px;
+      box-shadow: 0 8px 20px rgba(37, 99, 235, 0.25);
+    }
+
+    .btn {
+      border: 1px solid #cbd5e1;
+      background: #ffffff;
+      color: #0f172a;
+      border-radius: 11px;
+      padding: 8px 12px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .btn.primary {
+      background: #2563eb;
+      border-color: #2563eb;
+      color: #ffffff;
+    }
+
+    .btn.gold {
+      background: linear-gradient(135deg, #f59e0b, #ea580c);
+      border: none;
+      color: #ffffff;
+    }
+
+    .btn.danger {
+      background: #ef4444;
+      border-color: #ef4444;
+      color: #ffffff;
+    }
+
+    .btn:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+
+    .player-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 0;
+      border-bottom: 1px solid #f1f5f9;
+    }
+
+    .player-row:last-child {
+      border-bottom: none;
+    }
+
+    .board-wrap {
+      background: #ffffff;
+      border-radius: 14px;
+      padding: 6px;
+      margin-bottom: 10px;
+      border: 1px solid #cbd5e1;
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.06);
+    }
+
+    .board {
+      display: grid;
+      grid-template-columns: repeat(8, minmax(0, 1fr));
+      grid-template-rows: repeat(8, minmax(0, 1fr));
+      width: 100%;
+      aspect-ratio: 1 / 1;
+      border-radius: 6px;
+      overflow: hidden;
+    }
+
+    .sq {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      min-width: 0;
+      min-height: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .sq.light {
+      background: #f0f7f2;
+    }
+
+    .sq.dark {
+      background: #0d9466;
+    }
+
+    .sq.selected {
+      box-shadow: inset 0 0 0 3px #2563eb;
+    }
+
+    .sq.last-move {
+      box-shadow: inset 0 0 0 999px rgba(250, 204, 21, 0.35);
+    }
+
+    .sq.in-check-king {
+      background: #ef4444 !important;
+      box-shadow: inset 0 0 0 3px #991b1b;
+    }
+
+    .sq.hint::after {
+      content: "";
+      width: 28%;
+      height: 28%;
+      border-radius: 50%;
+      background: rgba(16, 185, 129, 0.82);
+    }
+
+    .sq.capture-hint {
+      box-shadow: inset 0 0 0 3px #ef4444;
+    }
+
+    .chess-piece {
+      position: relative;
+      width: 90%;
+      height: 90%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 2;
+      pointer-events: none;
+    }
+
+    .chess-piece svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .piece-white {
+      fill: #ffffff;
+      stroke: #111827;
+      stroke-width: 2.2;
+      stroke-linejoin: round;
+      stroke-linecap: round;
+    }
+
+    .piece-black {
+      fill: #111827;
+      stroke: #111827;
+      stroke-width: 2;
+      stroke-linejoin: round;
+      stroke-linecap: round;
+    }
+
+    .actions-4 {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+      margin-bottom: 10px;
+    }
+
+    .bot-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+      margin-top: 8px;
+    }
+
+    .bot-card-btn {
+      text-align: left;
+      border: 1px solid #e2e8f0;
+      background: #f8fafc;
+      border-radius: 12px;
+      padding: 10px;
+      cursor: pointer;
+    }
+
+    .bot-card-btn.selected {
+      border-color: #7c3aed;
+      background: #f5f3ff;
+    }
+
+    .bot-card-btn.locked {
+      opacity: 0.65;
+    }
+
+    .tourney-hero {
+      background: linear-gradient(135deg, #4f46e5, #7c3aed);
+      color: #ffffff;
+      border-radius: 20px;
+      padding: 16px;
+      margin-bottom: 12px;
+    }
+
+    .top30-banner {
+      background: linear-gradient(135deg, #ea580c, #f59e0b);
+      color: #ffffff;
+      border-radius: 18px;
+      padding: 15px;
+      margin-bottom: 12px;
+    }
+
+    .rank-num {
+      width: 26px;
+      height: 26px;
+      border-radius: 8px;
+      background: #fef3c7;
+      color: #b45309;
+      font-size: 12px;
+      font-weight: 900;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      margin-right: 8px;
+      flex-shrink: 0;
+    }
+
+    .bottom-nav {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      background: #ffffff;
+      border-top: 1px solid #e2e8f0;
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      padding: 6px 4px 8px;
+      z-index: 50;
+    }
+
+    .nav-btn {
+      border: none;
+      background: transparent;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+      font-size: 11px;
+      font-weight: 700;
+      color: #64748b;
+      cursor: pointer;
+    }
+
+    .nav-btn.active {
+      color: #2563eb;
+    }
+
+    .field-input {
+      width: 100%;
+      padding: 9px 10px;
+      border-radius: 10px;
+      border: 1px solid #cbd5e1;
+      font-size: 13px;
+      margin-top: 6px;
+    }
+  </style>
 </head>
 <body>
   <div class="app" id="appRoot"></div>
