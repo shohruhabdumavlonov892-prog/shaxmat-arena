@@ -98,6 +98,7 @@
   let top30Users = [];
   let activeMatch = null;
   let activeBot = null;
+  let dismissedMatchIds = new Set();
   let myColor = "w";
   let selectedBotLevel = 1;
   let lastSyncedMoveCount = 0;
@@ -540,7 +541,7 @@
   }
 
   function pickSmartBotMove() {
-    if (!activeBot) return null;
+    if (!activeBot || gameOver) return null;
     const candidates = [];
     for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) {
       if (board[r][c] && board[r][c][0] === "b") {
@@ -637,13 +638,19 @@
   function endMatch(msg, outcome) {
     gameOver = true;
     document.getElementById("turnStatusBadge").textContent = msg;
-    const isOnline = Boolean(activeMatch);
+    const currentMatchObj = activeMatch;
+    const currentMatchId = currentMatchObj ? currentMatchObj.id : null;
+    const isOnline = Boolean(currentMatchObj);
     const botLevelNum = activeBot ? activeBot.level : null;
     const oppElo = activeBot
       ? activeBot.elo
-      : activeMatch
-      ? (Number(activeMatch.white_id) === myUserId ? activeMatch.black_elo : activeMatch.white_elo)
+      : currentMatchObj
+      ? (Number(currentMatchObj.white_id) === myUserId ? currentMatchObj.black_elo : currentMatchObj.white_elo)
       : 1500;
+
+    if (currentMatchId) {
+      dismissedMatchIds.add(String(currentMatchId));
+    }
     activeMatch = null;
     activeBot = null;
 
@@ -652,6 +659,7 @@
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         user_id: myUserId,
+        match_id: currentMatchId,
         outcome,
         opp_elo: oppElo,
         is_online_match: isOnline,
@@ -669,7 +677,9 @@
   }
 
   function makeChessMove(fromR, fromC, toR, toC, fromServer = false) {
-    if (viewIndex < snapshots.length - 1) return false;
+    if (gameOver && fromServer) return false;
+    if (!fromServer && viewIndex < snapshots.length - 1) return false;
+
     const chosen = getLegalMoves(fromR, fromC).find(m => m.r === toR && m.c === toC);
     if (!chosen) return false;
 
@@ -731,7 +741,7 @@
       endMatch(wonByMe ? "Mot! Siz yutdingiz!" : "Mot! Raqib yutdi", wonByMe ? "win" : "loss");
     } else if (!anyMov && !inCheck) {
       endMatch("Pat! Durang", "draw");
-    } else {
+    } else if (!gameOver) {
       document.getElementById("turnStatusBadge").textContent =
         (inCheck ? "Shox! " : "") + (turn === "w" ? "Oqlar yurishi" : "Qoralar yurishi");
     }
@@ -1000,10 +1010,12 @@
   }
 
   function attachMatch(match) {
+    if (!match || dismissedMatchIds.has(String(match.id))) return;
     activeMatch = match;
     activeBot = null;
     lastSyncedMoveCount = 0;
     lastSyncedChatCount = 0;
+    chatMessages = [];
     const amWhite = Number(match.white_id) === myUserId;
     myColor = amWhite ? "w" : "b";
     const oppName = amWhite ? match.black_name : match.white_name;
@@ -1200,7 +1212,14 @@
       }
       onlinePlayers = d.online_players || [];
       incomingChallenges = d.incoming_challenges || [];
-      if (!activeBot && d.active_match && (!activeMatch || activeMatch.id !== d.active_match.id)) {
+
+      if (
+        !activeBot &&
+        !gameOver &&
+        d.active_match &&
+        !dismissedMatchIds.has(String(d.active_match.id)) &&
+        (!activeMatch || String(activeMatch.id) !== String(d.active_match.id))
+      ) {
         attachMatch(d.active_match);
       } else {
         renderAllUI();
@@ -1209,13 +1228,21 @@
   }
 
   async function pollMatchUpdates() {
-    if (!activeMatch) return;
+    if (!activeMatch || gameOver) return;
     try {
       const r = await fetch(`${API_BASE}/api/match/${activeMatch.id}`);
       if (!r.ok) return;
       const d = await r.json();
       const m = d.match;
       if (!m) return;
+
+      if (m.status && m.status !== "active") {
+        dismissedMatchIds.add(String(activeMatch.id));
+        activeMatch = null;
+        gameOver = true;
+        renderAllUI();
+        return;
+      }
 
       const srvMoves = m.moves || [];
       if (srvMoves.length > lastSyncedMoveCount) {
@@ -1277,6 +1304,7 @@
     });
     const d = await r.json();
     if (d.matched && d.match) {
+      dismissedMatchIds.delete(String(d.match.id));
       document.getElementById("queueStatusText").textContent = "Raqib topildi! O‘yin boshlandi.";
       attachMatch(d.match);
     } else {
@@ -1298,6 +1326,9 @@
     if (selectedBotLevel > me.unlocked_bot_level) {
       alert(`Avval ${me.unlocked_bot_level}-bosqich botini yuting.`);
       return;
+    }
+    if (activeMatch) {
+      dismissedMatchIds.add(String(activeMatch.id));
     }
     activeBot = BOT_LEVELS.find(b => b.level === selectedBotLevel) || BOT_LEVELS[0];
     activeMatch = null;
@@ -1330,6 +1361,9 @@
     if (!gameOver) endMatch("Siz taslim bo‘ldingiz", "loss");
   });
   document.getElementById("resetLocalBoardBtn").addEventListener("click", () => {
+    if (activeMatch) {
+      dismissedMatchIds.add(String(activeMatch.id));
+    }
     activeMatch = null;
     activeBot = null;
     myColor = "w";
