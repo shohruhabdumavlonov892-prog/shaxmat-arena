@@ -53,7 +53,7 @@ mem_matches: Dict[str, dict] = {}
 admin_pending: Dict[int, str] = {}
 
 SHOP_ITEMS = {
-    "board_wood": {"title": "Oddiy Klassik Doska", "price": 100, "kind": "board"},
+    "board_wood": {"title": "3-Rasm Ko‘k-Bej Doska", "price": 100, "kind": "board"},
     "board_emerald": {"title": "Zumrad Doska", "price": 100, "kind": "board"},
     "board_royal": {"title": "Qirollik Tungi Doska", "price": 100, "kind": "board"},
     "pieces_gold": {"title": "Oltin Dona Uslubi", "price": 100, "kind": "pieces"},
@@ -686,6 +686,7 @@ class ResultReq(BaseModel):
 
 @app.get("/")
 @app.get("/chess.html")
+@app.get("/index.html")
 async def serve_chess():
     return HTMLResponse((FRONTEND_DIR / "chess.html").read_text(encoding="utf-8"))
 
@@ -1255,3 +1256,10 @@ async def api_leaderboard():
         reverse=True,
     )[:30]
     return {"ok": True, "top30": ranked}
+
+
+@app.get("/{full_path:path}")
+async def spa_fallback(full_path: str):
+    if full_path.startswith("api/"):
+        raise HTTPException(status_code=404, detail="API endpoint topilmadi")
+    return HTMLResponse((FRONTEND_DIR / "chess.html").read_text(encoding="utf-8"))
