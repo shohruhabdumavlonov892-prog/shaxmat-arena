@@ -12,6 +12,7 @@ from aiogram import Bot, Dispatcher, F, Router
 from aiogram.filters import Command, CommandStart
 from aiogram.types import (
     CallbackQuery,
+    FSInputFile,
     InlineKeyboardButton,
     InlineKeyboardMarkup,
     InlineQuery,
@@ -20,7 +21,7 @@ from aiogram.types import (
     Message,
     WebAppInfo,
 )
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, File, Form, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, HTMLResponse
 from pydantic import BaseModel
@@ -36,6 +37,8 @@ PAY_CARD = os.getenv("PAY_CARD", "4916990317052899")
 
 BASE_DIR = Path(__file__).resolve().parent
 FRONTEND_DIR = BASE_DIR / "frontend"
+RECEIPTS_DIR = BASE_DIR / "uploads" / "receipts"
+RECEIPTS_DIR.mkdir(parents=True, exist_ok=True)
 
 STARTING_ELO = 1500
 CROWN_MIN_WINS = 30
@@ -54,25 +57,26 @@ mem_matches: Dict[str, dict] = {}
 admin_pending: Dict[int, str] = {}
 
 SHOP_ITEMS = {
-    "board_wood": {"title": "Klassik Doska", "price": 100, "kind": "board"},
+    "board_wood": {"title": "Oddiy Doska", "price": 100, "kind": "board"},
     "board_emerald": {"title": "Zumrad Doska", "price": 100, "kind": "board"},
     "board_royal": {"title": "Qirollik Tungi Doska", "price": 100, "kind": "board"},
-    "pieces_gold": {"title": "Maxsus Oq-Qora Uslub", "price": 100, "kind": "pieces"},
-    "pieces_neon": {"title": "Turnir Oq-Qora Uslub", "price": 100, "kind": "pieces"},
+    "pieces_gold": {"title": "Oltin Hoshiyali Donolar", "price": 100, "kind": "pieces"},
+    "pieces_neon": {"title": "Turnir Hoshiyali Donolar", "price": 100, "kind": "pieces"},
     "effect_trail": {"title": "Yorqin Yurish Izi", "price": 100, "kind": "effect"},
     "stickers_pack": {"title": "VIP Shaxmat Stikerlari", "price": 100, "kind": "stickers"},
     "tourney_pass": {"title": "Haftalik Jang Chiptasi", "price": 100, "kind": "pass"},
 }
 
 COIN_PACKAGES = {
-    "coins_100": {"coins": 100, "uzs": "5 000 so‘m", "stars": 25},
-    "coins_300": {"coins": 300, "uzs": "12 000 so‘m", "stars": 60},
-    "coins_700": {"coins": 700, "uzs": "25 000 so‘m", "stars": 125},
+    "coins_100": {"coins": 100, "uzs": "999 so‘m"},
+    "coins_200": {"coins": 200, "uzs": "1 500 so‘m"},
+    "coins_300": {"coins": 300, "uzs": "3 000 so‘m"},
+    "coins_700": {"coins": 700, "uzs": "4 000 so‘m"},
+    "coins_500": {"coins": 500, "uzs": "5 000 so‘m"},
 }
 
 PREMIUM_PLANS = {
-    "prem_30": {"days": 30, "bonus_coins": 500, "uzs": "19 000 so‘m", "stars": 95},
-    "prem_90": {"days": 90, "bonus_coins": 1500, "uzs": "49 000 so‘m", "stars": 240},
+    "prem_30": {"days": 30, "bonus_coins": 500, "uzs": "9 900 so‘m"},
 }
 
 
@@ -382,7 +386,7 @@ async def fetch_match_record(match_id: str) -> Optional[dict]:
                 "black_is_premium": b["is_premium"],
                 "minutes": int(row["minutes"]),
                 "moves": json.loads(row["moves_json"] or "[]"),
-                "chat": json.loads(row["chat_json"] or "[]"),
+                "chat": [] if row["status"] != "active" else json.loads(row["chat_json"] or "[]"),
                 "status": row["status"],
             }
     return mem_matches.get(match_id)
@@ -482,10 +486,19 @@ async def on_pay_approve(callback: CallbackQuery) -> None:
         await callback.answer("Faqat admin", show_alert=True)
         return
     parts = (callback.data or "").split(":")
-    if len(parts) < 4:
+    if len(parts) < 5:
         return
-    kind, target_str, code = parts[1], parts[2], parts[3]
+    decision, kind, target_str, code = parts[1], parts[2], parts[3], parts[4]
     target_uid = int(target_str)
+
+    if decision == "reject":
+        if callback.message:
+            try:
+                await callback.message.edit_caption(f"❌ <code>{target_uid}</code> so‘rovi rad etildi.", parse_mode="HTML")
+            except Exception:
+                await callback.message.edit_text(f"❌ <code>{target_uid}</code> so‘rovi rad etildi.", parse_mode="HTML")
+        await callback.answer("Rad etildi")
+        return
 
     if kind == "prem" and code in PREMIUM_PLANS:
         plan = PREMIUM_PLANS[code]
@@ -499,10 +512,13 @@ async def on_pay_approve(callback: CallbackQuery) -> None:
         return
 
     if callback.message:
-        await callback.message.edit_text(msg_done, parse_mode="HTML")
+        try:
+            await callback.message.edit_caption(msg_done, parse_mode="HTML")
+        except Exception:
+            await callback.message.edit_text(msg_done, parse_mode="HTML")
     if bot:
         try:
-            await bot.send_message(target_uid, "🎉 Hisobingiz yangilandi! <b>Shaxmat Arena</b>ga kiring.", parse_mode="HTML")
+            await bot.send_message(target_uid, "🎉 To‘lovingiz tasdiqlandi! <b>Shaxmat Arena</b> hisobingiz yangilandi.", parse_mode="HTML")
         except Exception:
             pass
     await callback.answer("Tasdiqlandi")
@@ -639,13 +655,6 @@ class EquipItemReq(BaseModel):
     item_key: str
 
 
-class PaymentReq(BaseModel):
-    user_id: int
-    user_name: Optional[str] = None
-    kind: str
-    code: str
-
-
 class AdminGrantReq(BaseModel):
     admin_id: int
     target_user_id: int
@@ -710,7 +719,7 @@ async def serve_app_js():
 
 @app.get("/style.css")
 async def serve_style_css():
-    return FileResponse(str(FRONTEND_DIR / "style.css"), media_type="application/css")
+    return FileResponse(str(FRONTEND_DIR / "style.css"), media_type="text/css")
 
 
 @app.post("/api/presence")
@@ -937,38 +946,69 @@ async def api_shop_equip(req: EquipItemReq):
     return {"ok": True, "me": serialize_user(u)}
 
 
-@app.post("/api/payment/request")
-async def api_payment_request(req: PaymentReq):
-    me = await upsert_user(req.user_id, full_name=req.user_name)
-    if req.kind == "prem" and req.code in PREMIUM_PLANS:
-        plan = PREMIUM_PLANS[req.code]
+@app.post("/api/payment/upload-receipt")
+async def api_payment_upload_receipt(
+    user_id: int = Form(...),
+    user_name: str = Form(""),
+    kind: str = Form(...),
+    code: str = Form(...),
+    method: str = Form("Uzum Visa"),
+    receipt: UploadFile = File(...),
+):
+    me = await upsert_user(int(user_id), full_name=user_name or None)
+
+    if kind == "prem" and code in PREMIUM_PLANS:
+        plan = PREMIUM_PLANS[code]
         desc = f"👑 VIP Premium ({plan['days']} kun + {plan['bonus_coins']} 🪙) — {plan['uzs']}"
-    elif req.kind == "coins" and req.code in COIN_PACKAGES:
-        pkg = COIN_PACKAGES[req.code]
+    elif kind == "coins" and code in COIN_PACKAGES:
+        pkg = COIN_PACKAGES[code]
         desc = f"🪙 Tanga paketi ({pkg['coins']} 🪙) — {pkg['uzs']}"
     else:
         raise HTTPException(status_code=400, detail="Noto‘g‘ri paket")
 
-    if bot:
-        kb = InlineKeyboardMarkup(
-            inline_keyboard=[
-                [InlineKeyboardButton(text="✅ Tasdiqlash", callback_data=f"pay_req:{req.kind}:{req.user_id}:{req.code}")]
+    raw_bytes = await receipt.read()
+    if not raw_bytes:
+        raise HTTPException(status_code=400, detail="Chek rasmi bo‘sh")
+    if len(raw_bytes) > 8 * 1024 * 1024:
+        raise HTTPException(status_code=400, detail="Rasm hajmi 8 MB dan oshmasin")
+
+    ext = Path(receipt.filename or "receipt.jpg").suffix.lower()
+    if ext not in {".jpg", ".jpeg", ".png", ".webp"}:
+        ext = ".jpg"
+
+    saved_path = RECEIPTS_DIR / f"rcp_{user_id}_{secrets.token_hex(6)}{ext}"
+    saved_path.write_bytes(raw_bytes)
+
+    caption = (
+        f"💳 <b>Yangi to‘lov cheki</b>\n"
+        f"Usul: <b>{method}</b>\n"
+        f"Karta: <code>{PAY_CARD}</code>\n"
+        f"O‘yinchi: <b>{me['name']}</b> (<code>{user_id}</code>)\n"
+        f"Paket: <b>{desc}</b>"
+    )
+    kb = InlineKeyboardMarkup(
+        inline_keyboard=[
+            [
+                InlineKeyboardButton(text="✅ Tasdiqlash", callback_data=f"pay_req:approve:{kind}:{user_id}:{code}"),
+                InlineKeyboardButton(text="❌ Rad etish", callback_data=f"pay_req:reject:{kind}:{user_id}:{code}"),
             ]
-        )
+        ]
+    )
+
+    if bot:
         try:
-            await bot.send_message(
-                ADMIN_ID,
-                f"💳 <b>Yangi to‘lov so‘rovi</b>\n"
-                f"Karta: <code>{PAY_CARD}</code>\n"
-                f"O‘yinchi: <b>{me['name']}</b> (<code>{req.user_id}</code>)\n"
-                f"Paket: <b>{desc}</b>",
+            await bot.send_photo(
+                chat_id=ADMIN_ID,
+                photo=FSInputFile(str(saved_path)),
+                caption=caption,
                 reply_markup=kb,
                 parse_mode="HTML",
             )
         except Exception as exc:
-            logger.error("Adminga xabar yuborilmadi: %s", exc)
+            logger.error("Adminga chek rasmi yuborilmadi: %s", exc)
+            raise HTTPException(status_code=500, detail="Adminga chek yuborishda xatolik")
 
-    return {"ok": True, "card": PAY_CARD, "message": "So‘rov yuborildi. Tasdiqlangach hisobingiz yangilanadi."}
+    return {"ok": True, "message": "Chek rasmi adminga yuborildi! Tasdiqlangach hisobingiz yangilanadi."}
 
 
 @app.post("/api/admin/grant")
@@ -1198,11 +1238,11 @@ async def api_result(req: ResultReq):
             async with conn.transaction():
                 if req.match_id:
                     await conn.execute(
-                        "UPDATE matches SET status = 'finished', updated_at = NOW() WHERE id = $1;",
+                        "UPDATE matches SET status = 'finished', chat_json = '[]', updated_at = NOW() WHERE id = $1;",
                         str(req.match_id),
                     )
                 await conn.execute(
-                    "UPDATE matches SET status = 'finished', updated_at = NOW() WHERE (white_id = $1 OR black_id = $1) AND status = 'active';",
+                    "UPDATE matches SET status = 'finished', chat_json = '[]', updated_at = NOW() WHERE (white_id = $1 OR black_id = $1) AND status = 'active';",
                     req.user_id,
                 )
 
@@ -1259,9 +1299,11 @@ async def api_result(req: ResultReq):
 
     if req.match_id and str(req.match_id) in mem_matches:
         mem_matches[str(req.match_id)]["status"] = "finished"
+        mem_matches[str(req.match_id)]["chat"] = []
     for m in mem_matches.values():
         if m.get("status") == "active" and (m.get("white_id") == req.user_id or m.get("black_id") == req.user_id):
             m["status"] = "finished"
+            m["chat"] = []
 
     u = mem_users.get(req.user_id)
     if not u:
