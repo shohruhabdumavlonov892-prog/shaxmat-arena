@@ -3,3 +3,4 @@ uvicorn[standard]
 aiogram
 asyncpg
 pydantic
+python-multipart
