@@ -75,6 +75,8 @@
     { id: "Paynet", label: "Paynet", url: "https://paynet.uz" },
   ];
 
+  const TIME_OPTIONS = [1, 3, 5, 10];
+
   const BOT_LEVELS = [
     { level: 1, title: "1-Bot: boshlang‘ich", elo: 1200 },
     { level: 2, title: "2-Bot: hujumchi", elo: 1350 },
@@ -196,15 +198,15 @@
     }
 
     if (t === "r") {
-      return (dr === 0 || dc === 0) && (adr + adc > 0) && isPathClear(board, r1, c1, r2, c2);
+      return (dr === 0 || dc === 0) && adr + adc > 0 && isPathClear(board, r1, c1, r2, c2);
     }
 
     if (t === "q") {
-      return (adr === adc || dr === 0 || dc === 0) && (adr + adc > 0) && isPathClear(board, r1, c1, r2, c2);
+      return (adr === adc || dr === 0 || dc === 0) && adr + adc > 0 && isPathClear(board, r1, c1, r2, c2);
     }
 
     if (t === "k") {
-      return adr <= 1 && adc <= 1 && (adr + adc > 0);
+      return adr <= 1 && adc <= 1 && adr + adc > 0;
     }
 
     return false;
@@ -248,7 +250,7 @@
     if (!isPseudoLegalMove(board, r1, c1, r2, c2)) return false;
 
     const nextBoard = cloneBoard(board);
-    let moved = nextBoard[r1][c1];
+    const moved = nextBoard[r1][c1];
     nextBoard[r2][c2] = moved;
     nextBoard[r1][c1] = "";
     if (moved === "P" && r2 === 0) nextBoard[r2][c2] = "Q";
@@ -275,6 +277,13 @@
       }
     }
     return list;
+  }
+
+  function formatClock(sec) {
+    const s = Math.max(0, Number(sec || 0));
+    const m = Math.floor(s / 60);
+    const rem = s % 60;
+    return `${String(m).padStart(2, "0")}:${String(rem).padStart(2, "0")}`;
   }
 
   const state = {
@@ -314,6 +323,9 @@
     top30: [],
     quickMatchSearching: false,
     botLevel: 1,
+    minutes: 5,
+    whiteTimeSec: 300,
+    blackTimeSec: 300,
     board: initialBoard(),
     turn: "w",
     selected: null,
@@ -328,17 +340,68 @@
 
   let matchPollTimer = null;
   let presenceTimer = null;
+  let clockTimer = null;
 
   function canUseCustomVisuals() {
     const me = state.me;
-    if (me.is_premium) return true;
-    const owned = Array.isArray(me.owned_items) ? me.owned_items : [];
-    return owned.some((k) => k !== "board_wood");
+    return (
+      Boolean(me.is_premium) &&
+      (me.active_board !== "board_wood" || me.active_pieces !== "pieces_classic")
+    );
   }
 
   function getActiveBoardColors() {
-    if (!canUseCustomVisuals()) return DEFAULT_BOARD_THEME;
+    if (!state.me.is_premium || !state.me.active_board || state.me.active_board === "board_wood") {
+      return DEFAULT_BOARD_THEME;
+    }
     return CUSTOM_BOARD_THEMES[state.me.active_board] || DEFAULT_BOARD_THEME;
+  }
+
+  function setTimeControl(mins) {
+    const m = TIME_OPTIONS.includes(Number(mins)) ? Number(mins) : 5;
+    state.minutes = m;
+    state.whiteTimeSec = m * 60;
+    state.blackTimeSec = m * 60;
+  }
+
+  function startClockTicker() {
+    if (clockTimer) clearInterval(clockTimer);
+    clockTimer = setInterval(() => {
+      if (state.gameFinished) return;
+      if (state.turn === "w") {
+        state.whiteTimeSec = Math.max(0, state.whiteTimeSec - 1);
+        if (state.whiteTimeSec === 0) {
+          const isOn = state.mode === "online" && Boolean(state.onlineMatch);
+          if (!isOn) {
+            finishCurrentGame("loss", 1500, false, null);
+          } else if (state.myOnlineColor === "w") {
+            finishCurrentGame("loss", state.onlineMatch.black_elo || 1500, true, null);
+          } else {
+            finishCurrentGame("win", state.onlineMatch.white_elo || 1500, true, null);
+          }
+          return;
+        }
+      } else {
+        state.blackTimeSec = Math.max(0, state.blackTimeSec - 1);
+        if (state.blackTimeSec === 0) {
+          const isOn = state.mode === "online" && Boolean(state.onlineMatch);
+          if (!isOn) {
+            finishCurrentGame("win", 1500, false, state.botLevel);
+          } else if (state.myOnlineColor === "b") {
+            finishCurrentGame("loss", state.onlineMatch.white_elo || 1500, true, null);
+          } else {
+            finishCurrentGame("win", state.onlineMatch.black_elo || 1500, true, null);
+          }
+          return;
+        }
+      }
+      if (state.tab === "game") {
+        const wEl = document.getElementById("clockWhiteVal");
+        const bEl = document.getElementById("clockBlackVal");
+        if (wEl) wEl.textContent = formatClock(state.whiteTimeSec);
+        if (bEl) bEl.textContent = formatClock(state.blackTimeSec);
+      }
+    }, 1000);
   }
 
   function renderAppShell() {
@@ -401,6 +464,8 @@
     state.lastMove = null;
     state.gameFinished = false;
     state.chatMessages = [];
+    state.whiteTimeSec = state.minutes * 60;
+    state.blackTimeSec = state.minutes * 60;
     if (statusMsg) state.statusText = statusMsg;
   }
 
@@ -413,7 +478,7 @@
     state.onlineMatch = null;
     state.myOnlineColor = "w";
     state.botLevel = Number(level || state.botLevel || 1);
-    resetLocalBoardForNewGame(`Bot #${state.botLevel} bilan o‘yin boshlandi — Oqlar yuradi`);
+    resetLocalBoardForNewGame(`Bot #${state.botLevel} bilan o‘yin (${state.minutes} min) — Oqlar yuradi`);
     switchTab("game");
     renderAll();
   }
@@ -606,12 +671,15 @@
     state.mode = "online";
     state.onlineMatch = match;
     state.myOnlineColor = Number(match.white_id) === Number(myUserId) ? "w" : "b";
+    if (match.minutes && TIME_OPTIONS.includes(Number(match.minutes))) {
+      setTimeControl(Number(match.minutes));
+    }
 
     if (isNewMatch) {
       resetLocalBoardForNewGame(
         state.myOnlineColor === "w"
-          ? "Onlayn partiya boshlandi — Siz Oqlarsiz"
-          : "Onlayn partiya boshlandi — Siz Qoralarsiz"
+          ? `Onlayn partiya (${state.minutes} min) — Siz Oqlarsiz`
+          : `Onlayn partiya (${state.minutes} min) — Siz Qoralarsiz`
       );
       state.chatMessages = [];
     }
@@ -963,11 +1031,18 @@
         <div class="section-header">
           <div>
             <div style="font-size:15px;font-weight:800;">⚡ Tasodifiy o‘yin</div>
-            <div style="font-size:12px;opacity:0.92;margin-top:3px;">Bosib onlayn shaxmat o‘yiniga kiring — raqib topilsa doska darhol ochiladi!</div>
+            <div style="font-size:12px;opacity:0.92;margin-top:3px;">Vaqt: <b>${state.minutes} daqiqa</b> • Raqib topilsa doska darhol ochiladi!</div>
           </div>
           <span class="badge-pill">${me.elo} ELO</span>
         </div>
-        <div style="display:flex;gap:8px;margin-top:12px;">
+        <div style="display:flex;gap:6px;margin-top:10px;flex-wrap:wrap;">
+          ${TIME_OPTIONS.map(
+            (tMin) => `
+              <button class="btn ${state.minutes === tMin ? "primary" : ""}" data-time-min="${tMin}">${tMin} min</button>
+            `
+          ).join("")}
+        </div>
+        <div style="display:flex;gap:8px;margin-top:10px;">
           <button class="btn" style="flex:1;" id="quickMatchBtn">${state.quickMatchSearching ? "Raqib qidirilmoqda..." : "⚡ Tasodifiy o‘yin"}</button>
           <button class="btn" id="shareInviteBtn">Do‘stni chaqirish</button>
         </div>
@@ -981,6 +1056,13 @@
           <span class="badge-pill">${state.onlinePlayers.length} online</span>
         </div>
         <div style="margin-top:6px;">${onlineListHtml}</div>
+      </div>
+
+      <div class="card" style="padding:8px 12px;margin-bottom:8px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+          <div class="card-title">⏱ Qora: <code id="clockBlackVal">${formatClock(state.blackTimeSec)}</code></div>
+          <div class="card-title">⏱ Oq: <code id="clockWhiteVal">${formatClock(state.whiteTimeSec)}</code></div>
+        </div>
       </div>
 
       <div class="board-wrap">
@@ -1020,6 +1102,16 @@
       </div>
     `;
 
+    sec.querySelectorAll("[data-time-min]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        setTimeControl(Number(btn.dataset.timeMin));
+        if (!state.gameFinished && state.mode === "bot") {
+          state.statusText = `Vaqt ${state.minutes} daqiqaga o‘rnatildi — Oqlar yuradi`;
+        }
+        renderGameScreen();
+      });
+    });
+
     sec.querySelectorAll(".sq").forEach((sq) => {
       sq.addEventListener("click", () => {
         handleSquareClick(Number(sq.dataset.r), Number(sq.dataset.c));
@@ -1030,12 +1122,12 @@
       state.quickMatchSearching = true;
       renderGameScreen();
       try {
-        const res = await apiPost("/api/quick-match", { user_id: myUserId, minutes: 5 });
+        const res = await apiPost("/api/quick-match", { user_id: myUserId, minutes: state.minutes });
         state.quickMatchSearching = false;
         if (res.matched && res.match) {
           attachMatch(res.match);
         } else {
-          state.statusText = "Navbatga qo‘shildingiz — boshqa o‘yinchi kutilmoqda";
+          state.statusText = `Navbatga (${state.minutes} min) qo‘shildingiz — raqib kutilmoqda`;
           renderGameScreen();
         }
       } catch (err) {
@@ -1060,8 +1152,8 @@
       btn.addEventListener("click", async () => {
         const toId = Number(btn.dataset.challengeUser);
         try {
-          await apiPost("/api/challenge/send", { from_id: myUserId, to_id: toId, minutes: 5 });
-          state.statusText = `O‘yinchi #${toId} ga bir martalik taklif yuborildi!`;
+          await apiPost("/api/challenge/send", { from_id: myUserId, to_id: toId, minutes: state.minutes });
+          state.statusText = `O‘yinchi #${toId} ga (${state.minutes} min) taklif yuborildi!`;
           renderGameScreen();
         } catch (err) {
           state.statusText = err.message;
@@ -1529,6 +1621,7 @@
 
   renderAppShell();
   renderAll();
+  startClockTicker();
   syncPresence();
   loadLeaderboard();
 
