@@ -47,25 +47,32 @@
   ];
 
   const SHOP_ITEMS = [
-    { key: "board_wood", title: "Klassik Doska", price: 100, kind: "board" },
+    { key: "board_wood", title: "Oddiy Doska", price: 100, kind: "board" },
     { key: "board_emerald", title: "Zumrad Doska", price: 100, kind: "board" },
     { key: "board_royal", title: "Qirollik Tungi Doska", price: 100, kind: "board" },
-    { key: "pieces_gold", title: "Maxsus Oq-Qora Uslub", price: 100, kind: "pieces" },
-    { key: "pieces_neon", title: "Turnir Oq-Qora Uslub", price: 100, kind: "pieces" },
+    { key: "pieces_gold", title: "Oltin Hoshiyali Donolar", price: 100, kind: "pieces" },
+    { key: "pieces_neon", title: "Turnir Hoshiyali Donolar", price: 100, kind: "pieces" },
     { key: "effect_trail", title: "Yorqin Yurish Izi", price: 100, kind: "effect" },
     { key: "stickers_pack", title: "VIP Shaxmat Stikerlari", price: 100, kind: "stickers" },
     { key: "tourney_pass", title: "Haftalik Jang Chiptasi", price: 100, kind: "pass" },
   ];
 
   const COIN_PACKAGES = [
-    { code: "coins_100", coins: 100, uzs: "5 000 so‘m" },
-    { code: "coins_300", coins: 300, uzs: "12 000 so‘m" },
-    { code: "coins_700", coins: 700, uzs: "25 000 so‘m" },
+    { code: "coins_100", coins: 100, uzs: "999 so‘m" },
+    { code: "coins_200", coins: 200, uzs: "1 500 so‘m" },
+    { code: "coins_300", coins: 300, uzs: "3 000 so‘m" },
+    { code: "coins_700", coins: 700, uzs: "4 000 so‘m" },
+    { code: "coins_500", coins: 500, uzs: "5 000 so‘m" },
   ];
 
   const PREMIUM_PLANS = [
-    { code: "prem_30", title: "30 kunlik VIP", days: 30, bonusCoins: 500, uzs: "19 000 so‘m" },
-    { code: "prem_90", title: "90 kunlik VIP", days: 90, bonusCoins: 1500, uzs: "49 000 so‘m" },
+    { code: "prem_30", title: "30 kunlik VIP", days: 30, bonusCoins: 500, uzs: "9 900 so‘m" },
+  ];
+
+  const PAYMENT_METHODS = [
+    { id: "Uzum Visa", label: "Uzum Visa", url: "https://uzum.uz" },
+    { id: "Payme", label: "Payme", url: "https://payme.uz" },
+    { id: "Paynet", label: "Paynet", url: "https://paynet.uz" },
   ];
 
   const BOT_LEVELS = [
@@ -83,24 +90,31 @@
 
   const STICKERS = ["👑", "♟", "🔥", "⚡", "🤝", "😎"];
 
-  const BOARD_THEMES = {
+  const DEFAULT_BOARD_THEME = { light: "#f3ead8", dark: "#b58863" };
+  const CUSTOM_BOARD_THEMES = {
     board_wood: { light: "#f3ead8", dark: "#b58863" },
     board_emerald: { light: "#f0f7f2", dark: "#0d9466" },
     board_royal: { light: "#e2e8f0", dark: "#334155" },
   };
 
-  function pieceSvg(code, pieceStyle) {
-    const isWhite = code === code.toUpperCase();
+  function isWhitePiece(p) {
+    return Boolean(p) && p === p.toUpperCase();
+  }
+
+  function pieceSvg(code, customPieceStyle, allowCustomStyle) {
+    const isWhite = isWhitePiece(code);
     const t = code.toLowerCase();
     let fill = isWhite ? "#ffffff" : "#111827";
     let stroke = "#111827";
 
-    if (pieceStyle === "pieces_gold") {
-      fill = isWhite ? "#fffbeb" : "#1e293b";
-      stroke = isWhite ? "#b45309" : "#f59e0b";
-    } else if (pieceStyle === "pieces_neon") {
-      fill = isWhite ? "#ecfeff" : "#0f172a";
-      stroke = isWhite ? "#0284c7" : "#38bdf8";
+    if (allowCustomStyle) {
+      if (customPieceStyle === "pieces_gold") {
+        fill = isWhite ? "#fffbeb" : "#1e293b";
+        stroke = isWhite ? "#b45309" : "#f59e0b";
+      } else if (customPieceStyle === "pieces_neon") {
+        fill = isWhite ? "#ecfeff" : "#0f172a";
+        stroke = isWhite ? "#0284c7" : "#38bdf8";
+      }
     }
 
     const shapes = {
@@ -126,6 +140,141 @@
       ["P", "P", "P", "P", "P", "P", "P", "P"],
       ["R", "N", "B", "Q", "K", "B", "N", "R"],
     ];
+  }
+
+  function cloneBoard(b) {
+    return b.map((row) => row.slice());
+  }
+
+  function isPathClear(board, r1, c1, r2, c2) {
+    const dr = Math.sign(r2 - r1);
+    const dc = Math.sign(c2 - c1);
+    let r = r1 + dr;
+    let c = c1 + dc;
+    while (r !== r2 || c !== c2) {
+      if (board[r][c]) return false;
+      r += dr;
+      c += dc;
+    }
+    return true;
+  }
+
+  function isPseudoLegalMove(board, r1, c1, r2, c2) {
+    if (r1 < 0 || r1 > 7 || c1 < 0 || c1 > 7 || r2 < 0 || r2 > 7 || c2 < 0 || c2 > 7) return false;
+    if (r1 === r2 && c1 === c2) return false;
+    const piece = board[r1][c1];
+    if (!piece) return false;
+    const target = board[r2][c2];
+    const wMove = isWhitePiece(piece);
+    if (target && isWhitePiece(target) === wMove) return false;
+
+    const dr = r2 - r1;
+    const dc = c2 - c1;
+    const adr = Math.abs(dr);
+    const adc = Math.abs(dc);
+    const t = piece.toLowerCase();
+
+    if (t === "p") {
+      const dir = wMove ? -1 : 1;
+      const startRow = wMove ? 6 : 1;
+      if (dc === 0 && !target) {
+        if (dr === dir) return true;
+        if (r1 === startRow && dr === 2 * dir && !board[r1 + dir][c1]) return true;
+      }
+      if (adc === 1 && dr === dir && target && isWhitePiece(target) !== wMove) {
+        return true;
+      }
+      return false;
+    }
+
+    if (t === "n") {
+      return (adr === 2 && adc === 1) || (adr === 1 && adc === 2);
+    }
+
+    if (t === "b") {
+      return adr === adc && adr > 0 && isPathClear(board, r1, c1, r2, c2);
+    }
+
+    if (t === "r") {
+      return (dr === 0 || dc === 0) && (adr + adc > 0) && isPathClear(board, r1, c1, r2, c2);
+    }
+
+    if (t === "q") {
+      return (adr === adc || dr === 0 || dc === 0) && (adr + adc > 0) && isPathClear(board, r1, c1, r2, c2);
+    }
+
+    if (t === "k") {
+      return adr <= 1 && adc <= 1 && (adr + adc > 0);
+    }
+
+    return false;
+  }
+
+  function findKingPos(board, colorSide) {
+    const targetKing = colorSide === "w" ? "K" : "k";
+    for (let r = 0; r < 8; r++) {
+      for (let c = 0; c < 8; c++) {
+        if (board[r][c] === targetKing) return { r, c };
+      }
+    }
+    return null;
+  }
+
+  function isSquareAttacked(board, tr, tc, byColorSide) {
+    for (let r = 0; r < 8; r++) {
+      for (let c = 0; c < 8; c++) {
+        const p = board[r][c];
+        if (!p) continue;
+        const pSide = isWhitePiece(p) ? "w" : "b";
+        if (pSide !== byColorSide) continue;
+        if (isPseudoLegalMove(board, r, c, tr, tc)) return true;
+      }
+    }
+    return false;
+  }
+
+  function isKingInCheck(board, colorSide) {
+    const kPos = findKingPos(board, colorSide);
+    if (!kPos) return false;
+    const oppSide = colorSide === "w" ? "b" : "w";
+    return isSquareAttacked(board, kPos.r, kPos.c, oppSide);
+  }
+
+  function isLegalMove(board, r1, c1, r2, c2, colorSide) {
+    const piece = board[r1][c1];
+    if (!piece) return false;
+    const pSide = isWhitePiece(piece) ? "w" : "b";
+    if (pSide !== colorSide) return false;
+    if (!isPseudoLegalMove(board, r1, c1, r2, c2)) return false;
+
+    const nextBoard = cloneBoard(board);
+    let moved = nextBoard[r1][c1];
+    nextBoard[r2][c2] = moved;
+    nextBoard[r1][c1] = "";
+    if (moved === "P" && r2 === 0) nextBoard[r2][c2] = "Q";
+    if (moved === "p" && r2 === 7) nextBoard[r2][c2] = "q";
+
+    return !isKingInCheck(nextBoard, colorSide);
+  }
+
+  function getAllLegalMoves(board, colorSide) {
+    const list = [];
+    for (let r1 = 0; r1 < 8; r1++) {
+      for (let c1 = 0; c1 < 8; c1++) {
+        const p = board[r1][c1];
+        if (!p) continue;
+        const pSide = isWhitePiece(p) ? "w" : "b";
+        if (pSide !== colorSide) continue;
+        for (let r2 = 0; r2 < 8; r2++) {
+          for (let c2 = 0; c2 < 8; c2++) {
+            if (isLegalMove(board, r1, c1, r2, c2, colorSide)) {
+              list.push({ fromR: r1, fromC: c1, toR: r2, toC: c2, capture: Boolean(board[r2][c2]) });
+            }
+          }
+        }
+      }
+    }
+    return list;
   }
 
   const state = {
@@ -179,6 +328,18 @@
 
   let matchPollTimer = null;
   let presenceTimer = null;
+
+  function canUseCustomVisuals() {
+    const me = state.me;
+    if (me.is_premium) return true;
+    const owned = Array.isArray(me.owned_items) ? me.owned_items : [];
+    return owned.some((k) => k !== "board_wood");
+  }
+
+  function getActiveBoardColors() {
+    if (!canUseCustomVisuals()) return DEFAULT_BOARD_THEME;
+    return CUSTOM_BOARD_THEMES[state.me.active_board] || DEFAULT_BOARD_THEME;
+  }
 
   function renderAppShell() {
     const root = document.getElementById("appRoot");
@@ -262,6 +423,8 @@
     if (!piece) return false;
     state.board[r2][c2] = piece;
     state.board[r1][c1] = "";
+    if (state.board[r2][c2] === "P" && r2 === 0) state.board[r2][c2] = "Q";
+    if (state.board[r2][c2] === "p" && r2 === 7) state.board[r2][c2] = "q";
     state.lastMove = { fromR: r1, fromC: c1, toR: r2, toC: c2 };
     state.selected = null;
     state.turn = state.turn === "w" ? "b" : "w";
@@ -269,27 +432,28 @@
   }
 
   function findBotMove() {
-    const moves = [];
-    for (let r1 = 0; r1 < 8; r1++) {
-      for (let c1 = 0; c1 < 8; c1++) {
-        const p = state.board[r1][c1];
-        if (!p || p !== p.toLowerCase()) continue;
-        for (let r2 = 0; r2 < 8; r2++) {
-          for (let c2 = 0; c2 < 8; c2++) {
-            if (r1 === r2 && c1 === c2) continue;
-            const target = state.board[r2][c2];
-            if (target && target === target.toLowerCase()) continue;
-            moves.push({ fromR: r1, fromC: c1, toR: r2, toC: c2, capture: Boolean(target) });
-          }
-        }
+    const legalMoves = getAllLegalMoves(state.board, "b");
+    if (!legalMoves.length) return null;
+
+    const pieceVals = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 100 };
+    const captures = legalMoves.filter((m) => m.capture);
+
+    if (state.botLevel === 1) {
+      return legalMoves[Math.floor(Math.random() * legalMoves.length)];
+    }
+
+    if (captures.length) {
+      captures.sort((a, b) => {
+        const va = pieceVals[(state.board[a.toR][a.toC] || "p").toLowerCase()] || 1;
+        const vb = pieceVals[(state.board[b.toR][b.toC] || "p").toLowerCase()] || 1;
+        return vb - va;
+      });
+      if (state.botLevel >= 4 || Math.random() < 0.75) {
+        return captures[0];
       }
     }
-    if (!moves.length) return null;
-    const captures = moves.filter((m) => m.capture);
-    if (captures.length && state.botLevel >= 2) {
-      return captures[Math.floor(Math.random() * captures.length)];
-    }
-    return moves[Math.floor(Math.random() * moves.length)];
+
+    return legalMoves[Math.floor(Math.random() * legalMoves.length)];
   }
 
   async function finishCurrentGame(outcome, oppElo, isOnlineMatch, botLevelPlayed) {
@@ -332,9 +496,10 @@
   async function handleSquareClick(r, c) {
     if (state.gameFinished) return;
 
+    const activeSide = state.mode === "online" ? state.myOnlineColor : "w";
     if (state.mode === "online") {
       if (!state.onlineMatch || state.onlineMatch.status !== "active") return;
-      if (state.turn !== state.myOnlineColor) {
+      if (state.turn !== activeSide) {
         state.statusText = "Raqibning yurishini kuting...";
         renderGameScreen();
         return;
@@ -346,7 +511,7 @@
     const clickedPiece = state.board[r][c];
     const isOwnPiece =
       clickedPiece &&
-      (state.turn === "w" ? clickedPiece === clickedPiece.toUpperCase() : clickedPiece === clickedPiece.toLowerCase());
+      (activeSide === "w" ? isWhitePiece(clickedPiece) : !isWhitePiece(clickedPiece));
 
     if (state.selected) {
       const { r: r1, c: c1 } = state.selected;
@@ -360,6 +525,13 @@
         renderGameScreen();
         return;
       }
+
+      if (!isLegalMove(state.board, r1, c1, r, c, activeSide)) {
+        state.statusText = "Qoidaga mos yurish emas! Boshqa katakni tanlang.";
+        renderGameScreen();
+        return;
+      }
+
       const moved = applyMoveOnBoard(r1, c1, r, c);
       if (!moved) return;
 
@@ -380,6 +552,12 @@
           console.error(err);
         }
       } else {
+        const oppLegal = getAllLegalMoves(state.board, "b");
+        if (!oppLegal.length) {
+          const botElo = (BOT_LEVELS.find((b) => b.level === state.botLevel) || { elo: 1500 }).elo;
+          finishCurrentGame(isKingInCheck(state.board, "b") ? "win" : "draw", botElo, false, state.botLevel);
+          return;
+        }
         state.statusText = `Bot #${state.botLevel} o‘ylamoqda...`;
         renderGameScreen();
         setTimeout(() => {
@@ -387,9 +565,18 @@
           const bm = findBotMove();
           if (bm) {
             applyMoveOnBoard(bm.fromR, bm.fromC, bm.toR, bm.toC);
-            state.statusText = "Sizning navbatingiz (Oqlar)";
+            const myLegal = getAllLegalMoves(state.board, "w");
+            if (!myLegal.length) {
+              const botElo = (BOT_LEVELS.find((b) => b.level === state.botLevel) || { elo: 1500 }).elo;
+              finishCurrentGame(isKingInCheck(state.board, "w") ? "loss" : "draw", botElo, false, null);
+              return;
+            }
+            state.statusText = isKingInCheck(state.board, "w")
+              ? "Shoh! Shohni himoya qiling"
+              : "Sizning navbatingiz (Oqlar)";
           } else {
-            finishCurrentGame("win", 1500, false, state.botLevel);
+            const botElo = (BOT_LEVELS.find((b) => b.level === state.botLevel) || { elo: 1500 }).elo;
+            finishCurrentGame("win", botElo, false, state.botLevel);
           }
           renderGameScreen();
         }, 320);
@@ -532,9 +719,12 @@
       title,
       uzsPrice,
       bonusText,
+      method: "Uzum Visa",
       card: state.payCard || PAY_CARD,
+      receiptFile: null,
       submitting: false,
       statusMessage: "",
+      isError: false,
     };
     renderPaymentModal();
   }
@@ -553,32 +743,53 @@
       return;
     }
 
+    const activeMethodObj = PAYMENT_METHODS.find((m) => m.id === pm.method) || PAYMENT_METHODS[0];
+
     container.innerHTML = `
-      <div style="position:fixed;inset:0;background:rgba(15,23,42,0.58);display:flex;align-items:center;justify-content:center;padding:14px;z-index:120;">
-        <div class="card" style="width:100%;max-width:420px;margin:0;">
+      <div style="position:fixed;inset:0;background:rgba(15,23,42,0.6);display:flex;align-items:center;justify-content:center;padding:12px;z-index:120;overflow-y:auto;">
+        <div class="card" style="width:100%;max-width:430px;margin:auto;">
           <div class="section-header">
-            <div class="section-title">💳 Karta orqali to‘lov</div>
+            <div class="section-title">💳 To‘lov va Chek yuklash</div>
             <button class="btn" id="pmCloseBtn">✕</button>
           </div>
+
           <div class="card-sub" style="margin-top:8px;">
             Paket: <b>${pm.title}</b> (${pm.bonusText})<br/>
-            To‘lov summasi: <b>${pm.uzsPrice}</b>
+            To‘lov summasi: <b style="color:#0f172a;font-size:14px;">${pm.uzsPrice}</b>
           </div>
-          <div style="margin-top:12px;padding:12px;border-radius:12px;background:#f8fafc;border:1px solid #cbd5e1;">
+
+          <div style="display:flex;gap:6px;margin-top:10px;flex-wrap:wrap;">
+            ${PAYMENT_METHODS.map(
+              (m) => `
+                <button class="btn ${pm.method === m.id ? "primary" : ""}" data-pay-method="${m.id}">${m.label}</button>
+              `
+            ).join("")}
+            <a class="btn" href="${activeMethodObj.url}" target="_blank" rel="noopener noreferrer">↗ ${activeMethodObj.label} ochish</a>
+          </div>
+
+          <div style="margin-top:10px;padding:10px 12px;border-radius:12px;background:#f8fafc;border:1px solid #cbd5e1;">
             <div style="font-size:11px;color:#64748b;font-weight:700;">UZUM VISA KARTA RAQAMI</div>
             <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:4px;">
               <code style="font-size:15px;font-weight:900;color:#0f172a;">${pm.card}</code>
               <button class="btn" id="pmCopyCardBtn">Nusxalash</button>
             </div>
           </div>
-          <div class="card-sub" style="margin-top:10px;">
-            1. Yuqoridagi karta raqamiga <b>${pm.uzsPrice}</b> o‘tkazing.<br/>
-            2. Pastdagi <b>«To‘lov qildim — So‘rov yuborish»</b> tugmasini bosing. Admin tasdiqlagach hisobingiz yangilanadi.
+
+          <div style="margin-top:10px;">
+            <label class="card-title" style="display:block;">To‘lov cheki rasmini yuklang *</label>
+            <input type="file" accept="image/*" class="field-input" id="pmReceiptFile" />
+            <div class="card-sub">${pm.receiptFile ? `Tanlangan rasm: <b>${pm.receiptFile.name}</b>` : "Chek rasmi tanlanishi shart (admin rasmini ko‘rib tasdiqlaydi)."}</div>
           </div>
-          ${pm.statusMessage ? `<div class="card-sub" style="color:#059669;font-weight:700;margin-top:8px;">${pm.statusMessage}</div>` : ""}
+
+          ${
+            pm.statusMessage
+              ? `<div class="card-sub" style="color:${pm.isError ? "#dc2626" : "#059669"};font-weight:700;margin-top:8px;">${pm.statusMessage}</div>`
+              : ""
+          }
+
           <div style="display:flex;gap:8px;margin-top:12px;">
             <button class="btn primary" style="flex:1;" id="pmSubmitBtn" ${pm.submitting ? "disabled" : ""}>
-              ${pm.submitting ? "Yuborilmoqda..." : "To‘lov qildim — So‘rov yuborish"}
+              ${pm.submitting ? "Yuborilmoqda..." : "Chek bilan so‘rov yuborish"}
             </button>
             <button class="btn" id="pmCancelBtn">Yopish</button>
           </div>
@@ -588,31 +799,68 @@
 
     document.getElementById("pmCloseBtn")?.addEventListener("click", closePaymentModal);
     document.getElementById("pmCancelBtn")?.addEventListener("click", closePaymentModal);
+
+    container.querySelectorAll("[data-pay-method]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        pm.method = btn.dataset.payMethod;
+        renderPaymentModal();
+      });
+    });
+
     document.getElementById("pmCopyCardBtn")?.addEventListener("click", async () => {
       try {
         await navigator.clipboard.writeText(pm.card);
+        pm.isError = false;
         pm.statusMessage = "Karta raqami nusxalandi!";
         renderPaymentModal();
       } catch (_) {}
     });
 
-    document.getElementById("pmSubmitBtn")?.addEventListener("click", async () => {
-      if (pm.submitting) return;
-      pm.submitting = true;
+    document.getElementById("pmReceiptFile")?.addEventListener("change", (ev) => {
+      const f = ev.target && ev.target.files && ev.target.files[0] ? ev.target.files[0] : null;
+      pm.receiptFile = f;
       pm.statusMessage = "";
       renderPaymentModal();
+    });
+
+    document.getElementById("pmSubmitBtn")?.addEventListener("click", async () => {
+      if (pm.submitting) return;
+      if (!pm.receiptFile) {
+        pm.isError = true;
+        pm.statusMessage = "Avval to‘lov cheki rasmini tanlang!";
+        renderPaymentModal();
+        return;
+      }
+
+      pm.submitting = true;
+      pm.isError = false;
+      pm.statusMessage = "";
+      renderPaymentModal();
+
       try {
-        const res = await apiPost("/api/payment/request", {
-          user_id: myUserId,
-          user_name: state.me.name,
-          kind: pm.kind,
-          code: pm.code,
+        const fd = new FormData();
+        fd.append("user_id", String(myUserId));
+        fd.append("user_name", String(state.me.name || defaultName));
+        fd.append("kind", pm.kind);
+        fd.append("code", pm.code);
+        fd.append("method", pm.method);
+        fd.append("receipt", pm.receiptFile, pm.receiptFile.name || "receipt.jpg");
+
+        const res = await fetch(`${API_BASE}/api/payment/upload-receipt`, {
+          method: "POST",
+          body: fd,
         });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          throw new Error(data.detail || "Chek yuborishda xatolik");
+        }
         pm.submitting = false;
-        pm.statusMessage = res.message || "So‘rov adminga yuborildi! Tasdiqlangach hisobingiz yangilanadi.";
+        pm.isError = false;
+        pm.statusMessage = data.message || "Chek rasmi yuborildi! Admin tasdiqlagach balans yangilanadi.";
         renderPaymentModal();
       } catch (err) {
         pm.submitting = false;
+        pm.isError = true;
         pm.statusMessage = err.message || "Xatolik yuz berdi";
         renderPaymentModal();
       }
@@ -623,7 +871,8 @@
     const sec = document.getElementById("screen-game");
     if (!sec) return;
     const me = state.me;
-    const theme = BOARD_THEMES[me.active_board] || BOARD_THEMES.board_wood;
+    const theme = getActiveBoardColors();
+    const allowCustom = canUseCustomVisuals();
     const pieceStyle = me.active_pieces || "pieces_classic";
 
     let boardSquaresHtml = "";
@@ -643,7 +892,7 @@
 
         boardSquaresHtml += `
           <div class="${classes.join(" ")}" style="background:${sqBg};" data-r="${r}" data-c="${c}">
-            ${piece ? `<div class="chess-piece">${pieceSvg(piece, pieceStyle)}</div>` : ""}
+            ${piece ? `<div class="chess-piece">${pieceSvg(piece, pieceStyle, allowCustom)}</div>` : ""}
           </div>
         `;
       }
@@ -652,7 +901,7 @@
     const oppLabel =
       state.mode === "online" && state.onlineMatch
         ? `${state.myOnlineColor === "w" ? state.onlineMatch.black_name : state.onlineMatch.white_name} • Onlayn partiya`
-        : `Bot #${state.botLevel} • Shaxmat`;
+        : `Bot #${state.botLevel} • Haqiqiy shaxmat`;
 
     const challengesHtml = state.incomingChallenges.length
       ? `
@@ -707,7 +956,7 @@
           `
           )
           .join("")
-      : `<div class="card-sub">Partiya chati bo‘sh.</div>`;
+      : `<div class="card-sub">Yangi partiya chati bo‘sh.</div>`;
 
     sec.innerHTML = `
       <div class="random-game-card">
@@ -946,7 +1195,7 @@
     });
   }
 
-  function renderPreviewBoardHtml(lightHex, darkHex, pieceStyle, boardTitle) {
+  function renderPreviewBoardHtml(lightHex, darkHex, pieceStyle, allowCustom, boardTitle) {
     const sampleRowTop = ["r", "n", "b", "q", "k", "b", "n", "r"];
     const sampleRowBot = ["P", "P", "P", "P", "P", "P", "P", "P"];
     const rows = [
@@ -962,7 +1211,7 @@
         const p = rows[r][c];
         cells += `
           <div style="aspect-ratio:1/1;background:${isLight ? lightHex : darkHex};display:flex;align-items:center;justify-content:center;overflow:hidden;">
-            ${p ? `<div style="width:86%;height:86%;">${pieceSvg(p, pieceStyle)}</div>` : ""}
+            ${p ? `<div style="width:86%;height:86%;">${pieceSvg(p, pieceStyle, allowCustom)}</div>` : ""}
           </div>
         `;
       }
@@ -990,17 +1239,18 @@
           • <b>Erkin ism</b> va profil ostida <b>PREMIUM</b> yorlig‘i<br/>
           • <b>Shaxsiy profil rasmi</b> (oltin ramka bilan)<br/>
           • <b>Mag‘lubiyat sonini yashirish</b> imkoniyati<br/>
-          • <b>+500 / +1500 🪙 bonus tanga</b> va <b>10 bosqichli VIP botlar</b><br/>
+          • <b>+500 🪙 bonus tanga</b> va <b>10 bosqichli VIP botlar</b><br/>
           • Chatda <b>cheksiz xabar</b> va <b>VIP stikerlar</b>
         </div>
-        <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-top:12px;">
+        <div style="display:grid;grid-template-columns:1fr;gap:8px;margin-top:12px;">
           ${PREMIUM_PLANS.map(
             (pl) => `
-              <div style="background:rgba(255,255,255,0.16);border-radius:14px;padding:10px;">
-                <div style="font-size:13px;font-weight:800;">${pl.title}</div>
-                <div style="font-size:11px;opacity:0.92;margin-top:2px;">+${pl.bonusCoins} 🪙 bonus</div>
-                <div style="font-size:13px;font-weight:900;margin-top:6px;">${pl.uzs}</div>
-                <button class="btn gold" style="width:100%;margin-top:8px;" data-buy-prem="${pl.code}">Olish</button>
+              <div style="background:rgba(255,255,255,0.16);border-radius:14px;padding:12px;display:flex;justify-content:space-between;align-items:center;gap:10px;">
+                <div>
+                  <div style="font-size:14px;font-weight:800;">${pl.title} (+${pl.bonusCoins} 🪙)</div>
+                  <div style="font-size:13px;font-weight:900;margin-top:2px;">Narxi: ${pl.uzs}</div>
+                </div>
+                <button class="btn gold" data-buy-prem="${pl.code}">Olish</button>
               </div>
             `
           ).join("")}
@@ -1010,15 +1260,15 @@
       <div class="card">
         <div class="section-header">
           <div class="section-title">♟ Doska va Shaxmat donalari qanday o‘zgaradi?</div>
-          <span class="badge-pill">Ko‘rgazma</span>
+          <span class="badge-pill">VIP / Do‘kon</span>
         </div>
         <div class="card-sub">
-          VIP va 100 🪙 do‘kon uslublari tanlanganda doska ranglari va oq-qora donalar chizilishi shunday o‘zgaradi:
+          Oddiy holatda stol va donalar klassik ko‘rinishda bo‘ladi; VIP yoki uslub tanlanganda ko‘rinish shunday o‘zgaradi:
         </div>
         <div style="display:grid;grid-template-columns:1fr;gap:10px;margin-top:10px;">
-          ${renderPreviewBoardHtml("#f3ead8", "#b58863", "pieces_classic", "Klassik Doska + Klassik Donolar")}
-          ${renderPreviewBoardHtml("#f0f7f2", "#0d9466", "pieces_gold", "Zumrad Doska + Oltin Ramkali Donolar")}
-          ${renderPreviewBoardHtml("#e2e8f0", "#334155", "pieces_neon", "Qirollik Tungi Doska + Turnir Donolari")}
+          ${renderPreviewBoardHtml("#f3ead8", "#b58863", "pieces_classic", false, "Oddiy Stol va Klassik Donolar")}
+          ${renderPreviewBoardHtml("#f0f7f2", "#0d9466", "pieces_gold", true, "Zumrad Stol + Oltin Hoshiyali Donolar (VIP)")}
+          ${renderPreviewBoardHtml("#e2e8f0", "#334155", "pieces_neon", true, "Tungi Stol + Turnir Hoshiyali Donolar (VIP)")}
         </div>
       </div>
 
@@ -1031,7 +1281,7 @@
           (pkg) => `
             <div class="player-row">
               <div>
-                <div class="card-title">+${pkg.coins} 🪙 Tanga</div>
+                <div class="card-title">${pkg.coins} tanga</div>
                 <div class="card-sub">Narxi: ${pkg.uzs}</div>
               </div>
               <button class="btn primary" data-buy-coins="${pkg.code}">Sotib olish</button>
@@ -1080,7 +1330,7 @@
     sec.querySelectorAll("[data-buy-coins]").forEach((btn) => {
       btn.addEventListener("click", () => {
         const pkg = COIN_PACKAGES.find((x) => x.code === btn.dataset.buyCoins);
-        if (pkg) openPaymentModal("coins", pkg.code, `${pkg.coins} 🪙 Tanga paketi`, pkg.uzs, `${pkg.coins} 🪙`);
+        if (pkg) openPaymentModal("coins", pkg.code, `${pkg.coins} tanga`, pkg.uzs, `${pkg.coins} 🪙`);
       });
     });
 
